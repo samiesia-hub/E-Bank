@@ -3,7 +3,11 @@
  * La session est un cookie httpOnly (jamais localStorage).
  * Le 401 déclenche une redirection vers /connexion.
  */
-import { appelApi } from "@/lib/client-api";
+import {
+  appelApi,
+  BASE_API,
+  ErreurApi,
+} from "@/lib/client-api";
 import type { CompteBancaire } from "@/types/banque";
 
 // ─── Types miroir du backend ──────────────────────────────────────────────────
@@ -46,11 +50,12 @@ export interface PageClient<T> {
 
 /** Réponse de GET /api/client/dashboard (DashboardClientResponse.java) */
 export interface DashboardClientApi {
-  comptes: Array<{
+    comptes: Array<{
     id: number;
     numeroCompte: string;
     typeCompte: string;
     solde: number;
+    devise: string | null;
     statutCompte: string;
   }>;
   derniersVirements: Array<{
@@ -72,6 +77,7 @@ export interface ProfilClient {
   email: string;
   telephone: string | null;
   adresse: string | null;
+  photoDisponible: boolean;
 }
 
 // ─── Fonctions d'appel ────────────────────────────────────────────────────────
@@ -118,15 +124,62 @@ export function obtenirTransactionsDuCompte(
 export function obtenirMonProfil(): Promise<ProfilClient> {
   return appelApi<ProfilClient>("/client/profile");
 }
+export async function televerserPhotoProfil(
+  photo: File
+): Promise<ProfilClient> {
+  const formData = new FormData();
+  formData.append("photo", photo);
+
+  const reponse = await fetch(`${BASE_API}/client/profile/photo`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (!reponse.ok) {
+    const message = await reponse.text().catch(() => "");
+    throw new ErreurApi(
+      reponse.status,
+      message || `Erreur API (${reponse.status})`
+    );
+  }
+
+  return (await reponse.json()) as ProfilClient;
+}
+
+export async function obtenirPhotoProfil(): Promise<Blob> {
+  const reponse = await fetch(`${BASE_API}/client/profile/photo`, {
+    credentials: "include",
+  });
+
+  if (!reponse.ok) {
+    const message = await reponse.text().catch(() => "");
+    throw new ErreurApi(
+      reponse.status,
+      message || `Erreur API (${reponse.status})`
+    );
+  }
+
+  return reponse.blob();
+}
 
 // ─── Réclamations ─────────────────────────────────────────────────────────────
+
+export interface ReponseReclamationClient {
+  id: number;
+  contenu: string;
+  date: string;
+}
 
 export interface ReclamationClient {
   id: number;
   objet: string;
   message: string;
-  statut: string; // OUVERTE | EN_COURS | RESOLUE | FERMEE
+  statut: "OUVERTE" | "EN_COURS" | "RESOLUE" | "FERMEE";
   dateCreation: string;
+  dateMiseAJour: string;
+  clientEmail: string | null;
+  reponses: ReponseReclamationClient[];
 }
 
 export interface CreerReclamationPayload {
@@ -134,17 +187,22 @@ export interface CreerReclamationPayload {
   message: string;
 }
 
-/** Liste des réclamations du client connecté. */
+export interface RepondreReclamationPayload {
+  contenu: string;
+}
+
+export interface ChangerStatutReclamationPayload {
+  statut: "EN_COURS" | "RESOLUE" | "FERMEE";
+}
+
 export function obtenirMesReclamations(): Promise<ReclamationClient[]> {
   return appelApi<ReclamationClient[]>("/client/reclamations");
 }
 
-/** Détail d'une réclamation. */
 export function obtenirReclamation(id: number): Promise<ReclamationClient> {
   return appelApi<ReclamationClient>(`/client/reclamations/${id}`);
 }
 
-/** Créer une réclamation. */
 export function creerReclamation(
   payload: CreerReclamationPayload
 ): Promise<ReclamationClient> {
@@ -154,6 +212,64 @@ export function creerReclamation(
   });
 }
 
+export function obtenirReclamationsSupport(): Promise<ReclamationClient[]> {
+  return appelApi<ReclamationClient[]>("/support/reclamations");
+}
+
+export function obtenirReclamationSupport(
+  id: number
+): Promise<ReclamationClient> {
+  return appelApi<ReclamationClient>(`/support/reclamations/${id}`);
+}
+
+export function repondreReclamationSupport(
+  id: number,
+  payload: RepondreReclamationPayload
+): Promise<ReclamationClient> {
+  return appelApi<ReclamationClient>(`/support/reclamations/${id}/reponses`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function changerStatutReclamationSupport(
+  id: number,
+  payload: ChangerStatutReclamationPayload
+): Promise<ReclamationClient> {
+  return appelApi<ReclamationClient>(`/support/reclamations/${id}/statut`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+// ─── Demandes de crédit ──────────────────────────────────────────────────────
+
+export interface DemandeCreditClient {
+  id: number;
+  montant: number;
+  dureeMois: number;
+  motif: string;
+  statut: "EN_ATTENTE" | "EN_ETUDE" | "ACCEPTEE" | "REFUSEE";
+  dateDemande: string;
+}
+
+export interface CreerDemandeCreditPayload {
+  montant: number;
+  dureeMois: number;
+  motif: string;
+}
+
+export function creerDemandeCredit(
+  payload: CreerDemandeCreditPayload
+): Promise<DemandeCreditClient> {
+  return appelApi<DemandeCreditClient>("/client/demandes-credit", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function obtenirMesDemandesCredit(): Promise<DemandeCreditClient[]> {
+  return appelApi<DemandeCreditClient[]>("/client/demandes-credit");
+}
 // ─── Bénéficiaires ────────────────────────────────────────────────────────────
 
 /** Réponse de GET/POST /api/client/beneficiaires (BeneficiaireResponse.java) */
@@ -188,6 +304,20 @@ export function creerBeneficiaire(
 /** Supprimer un bénéficiaire. */
 export function supprimerBeneficiaire(id: number): Promise<void> {
   return appelApi<void>(`/client/beneficiaires/${id}`, { method: "DELETE" });
+}
+// ─── Tickets / demandes de crédit ────────────────────────────────────────────
+
+export interface CreerTicketPayload {
+  objet: string;
+  description: string;
+  priorite?: "FAIBLE" | "MOYENNE" | "HAUTE";
+}
+
+export function creerTicket(payload: CreerTicketPayload): Promise<void> {
+  return appelApi<void>("/client/tickets", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 // ─── Virements ────────────────────────────────────────────────────────────────

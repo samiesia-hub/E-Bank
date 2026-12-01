@@ -7,11 +7,30 @@ import java.util.List;
 
 public interface ReclamationService {
 
-    Reclamation creerReclamation(String emailClient, String objet, String message);
+    Reclamation creerReclamation(
+            String emailClient,
+            String objet,
+            String message
+    );
 
     List<Reclamation> listerReclamationsDuClient(String emailClient);
 
-    Reclamation consulterReclamationDuClient(Long reclamationId, String emailClient);
+    Reclamation consulterReclamationDuClient(
+            Long reclamationId,
+            String emailClient
+    );
 
-    Reclamation changerStatut(Long reclamationId, StatusReclamation nouveauStatut);
+    Reclamation changerStatut(
+            Long reclamationId,
+            StatusReclamation nouveauStatut
+    );
+
+    List<Reclamation> listerToutesReclamations();
+
+    Reclamation consulterReclamationSupport(Long reclamationId);
+
+    Reclamation ajouterReponseSupport(
+            Long reclamationId,
+            String contenu
+    );
 }

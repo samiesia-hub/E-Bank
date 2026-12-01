@@ -6,9 +6,8 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/tableau-de-bord", label: "Tableau de bord" },
-  { href: "/comptes", label: "Mes comptes" },
-  { href: "/virements/nouveau", label: "Virement" },
-  { href: "/beneficiaires", label: "Bénéficiaires" },
+  { href: "/operations", label: "Opérations" },
+  { href: "/operations/demandes-credit", label: "Mes crédits" },
   { href: "/reclamations", label: "Réclamations" },
   { href: "/profil", label: "Profil" },
 ];
@@ -37,6 +36,7 @@ export default function ClientLayoutShell({
             className="h-9 w-auto"
           />
         </div>
+
         <nav className="flex flex-col gap-1 p-space-md">
           {links.map((link) => (
             <Link
@@ -49,11 +49,13 @@ export default function ClientLayoutShell({
           ))}
         </nav>
       </aside>
+
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between border-b border-divider bg-surface-container-lowest px-space-lg">
           <span className="font-label-md text-label-md text-neutral-core">
             Espace client
           </span>
+
           <Link
             href="/profil"
             className="font-label-md text-label-md text-primary-container"
@@ -61,6 +63,7 @@ export default function ClientLayoutShell({
             Mon profil
           </Link>
         </header>
+
         <div className="flex-1">{children}</div>
       </div>
     </div>

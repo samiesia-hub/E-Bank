@@ -80,15 +80,20 @@ public class DashboardController {
                 new DashboardClientResponse(comptes, virements, reclamationsOuvertes));
     }
 
-    private static DashboardClientResponse.CompteResume resumeCompte(CompteBancaire compte) {
-        return new DashboardClientResponse.CompteResume(
-                compte.getId(),
-                compte.getNumeroCompte(),
-                compte.getTypeCompte() == null ? null : compte.getTypeCompte().name(),
-                compte.getSolde(),
-                compte.getStatutCompte() == null ? null : compte.getStatutCompte().name()
-        );
-    }
+    private static DashboardClientResponse.CompteResume resumeCompte(
+        CompteBancaire compte
+) {
+    return new DashboardClientResponse.CompteResume(
+            compte.getId(),
+            compte.getNumeroCompte(),
+            compte.getTypeCompte() == null ? null : compte.getTypeCompte().name(),
+            compte.getSolde(),
+            compte.getDevise(),
+            compte.getStatutCompte() == null
+                    ? null
+                    : compte.getStatutCompte().name()
+    );
+}
 
     private static DashboardClientResponse.VirementResume resumeVirement(Virement virement) {
         return new DashboardClientResponse.VirementResume(
