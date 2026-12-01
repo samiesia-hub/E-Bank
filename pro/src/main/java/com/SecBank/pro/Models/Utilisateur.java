@@ -28,6 +28,8 @@ public class Utilisateur {
     private String password;
     private String nom;
     private String CIN;
+    @Column(name = "photo_profil")
+    private String photoProfil;
     private int telephone;
     private boolean actif;
     private boolean doubleauthActive;

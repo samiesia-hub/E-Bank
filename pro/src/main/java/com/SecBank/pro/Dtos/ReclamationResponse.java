@@ -1,39 +1,71 @@
 package com.SecBank.pro.Dtos;
 
 import com.SecBank.pro.Models.Cliens.Reclamation;
+import com.SecBank.pro.Models.Cliens.ResponseReclamation;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
+import java.util.List;
 
-/**
- * Vue REST d'une réclamation : objet, message, statut, date de création
- * et date de dernière mise à jour. Pas d'entité exposée, donc pas de boucle JSON.
- */
 public record ReclamationResponse(
         Long id,
         String objet,
         String message,
         String statut,
         LocalDateTime dateCreation,
-        LocalDateTime dateMiseAJour
+        LocalDateTime dateMiseAJour,
+        String clientEmail,
+        List<Reponse> reponses
 ) {
+    public record Reponse(
+            Long id,
+            String contenu,
+            LocalDateTime date
+    ) {
+    }
+
     public static ReclamationResponse depuis(Reclamation reclamation) {
-        // Anciennes lignes sans date de mise à jour : on retombe sur la date de création.
         Date miseAJour = reclamation.getDateMiseAJour() != null
                 ? reclamation.getDateMiseAJour()
                 : reclamation.getDateCreation();
+
+        List<Reponse> reponses = reclamation.getResponseReclamations() == null
+                ? List.of()
+                : reclamation.getResponseReclamations()
+                .stream()
+                .map(ReclamationResponse::reponseDepuis)
+                .toList();
+
         return new ReclamationResponse(
                 reclamation.getId(),
                 reclamation.getObjet(),
                 reclamation.getDesciprtion(),
-                reclamation.getStatus() == null ? null : reclamation.getStatus().name(),
+                reclamation.getStatus() == null
+                        ? null
+                        : reclamation.getStatus().name(),
                 enLocalDateTime(reclamation.getDateCreation()),
-                enLocalDateTime(miseAJour)
+                enLocalDateTime(miseAJour),
+                reclamation.getClient() == null
+                        ? null
+                        : reclamation.getClient().getEmail(),
+                reponses
+        );
+    }
+
+    private static Reponse reponseDepuis(ResponseReclamation reponse) {
+        return new Reponse(
+                reponse.getId(),
+                reponse.getContenu(),
+                enLocalDateTime(reponse.getDatResponse())
         );
     }
 
     private static LocalDateTime enLocalDateTime(Date date) {
-        return date == null ? null : date.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
+        return date == null
+                ? null
+                : date.toInstant()
+                .atZone(ZoneId.systemDefault())
+                .toLocalDateTime();
     }
 }

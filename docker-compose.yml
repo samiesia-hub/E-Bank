@@ -25,10 +25,14 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod,monitoring
+      SERVER_PORT: 8080
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ebank}
       DB_USER: ${POSTGRES_USER:-ebank}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-ebank}
       JWT_SECRET: ${JWT_SECRET:-ebank-local-dev-secret-change-me-32}
+      APP_UPLOAD_PROFILES_DIR: /app/uploads/profiles
+    volumes:
+      - profile-uploads:/app/uploads
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
@@ -159,6 +163,7 @@ volumes:
   ebank-sonar-data:
   ebank-sonar-logs:
   ebank-sonar-extensions:
+  profile-uploads:
 
 networks:
   orabank:

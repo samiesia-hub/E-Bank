@@ -18,9 +18,9 @@ const rules: Array<{ prefix: string; roles: string[] }> = [
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/tickets", roles: ["AGENT_SUPPORT", "ADMIN"] },
   { prefix: "/tableau-de-bord", roles: ["CLIENT"] },
-  { prefix: "/comptes", roles: ["CLIENT"] },
+  { prefix: "/operations", roles: ["CLIENT"] },
   { prefix: "/virements", roles: ["CLIENT"] },
-  { prefix: "/beneficiaires", roles: ["CLIENT"] },
+
   { prefix: "/reclamations", roles: ["CLIENT"] },
   { prefix: "/profil", roles: ["CLIENT", "AGENT_SUPPORT", "ADMIN"] },
 ];
@@ -57,9 +57,9 @@ export async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     "/tableau-de-bord/:path*",
-    "/comptes/:path*",
+
     "/virements/:path*",
-    "/beneficiaires/:path*",
+    "/operations/:path*",
     "/reclamations/:path*",
     "/profil/:path*",
     "/tickets/:path*",

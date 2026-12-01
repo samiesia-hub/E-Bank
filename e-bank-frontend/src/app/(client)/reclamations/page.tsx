@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FileWarning, Plus, ChevronRight } from "lucide-react";
+import {
+  ChevronRight,
+  FileWarning,
+  MessageCircle,
+  Plus,
+} from "lucide-react";
 import { Carte } from "@/components/interface/Carte";
 import { BanniereErreur } from "@/components/interface/BanniereErreur";
-import { SqueletteLigne } from "@/components/interface/Squelettes";
-import { useReclamations, useCreerReclamation } from "@/features/client/hooks";
+import { useCreerReclamation, useReclamations } from "@/features/client/hooks";
 import { messageErreurApi } from "@/lib/client-api";
 import { formaterDate } from "@/lib/formatage";
 
@@ -18,8 +22,10 @@ const couleursStatut: Record<string, string> = {
 };
 
 export default function PageReclamations() {
-  const { data: reclamations, isLoading, isError, error, refetch } = useReclamations();
-  const { mutate, isPending, error: erreurCreation, isSuccess, reset } = useCreerReclamation();
+  const { data: reclamations, isLoading, isError, error, refetch } =
+    useReclamations();
+
+  const creation = useCreerReclamation();
 
   const [afficherFormulaire, setAfficherFormulaire] = useState(false);
   const [objet, setObjet] = useState("");
@@ -27,9 +33,16 @@ export default function PageReclamations() {
 
   function soumettre(e: React.FormEvent) {
     e.preventDefault();
-    if (!objet.trim() || !message.trim()) return;
-    mutate(
-      { objet: objet.trim(), message: message.trim() },
+
+    if (!objet.trim() || message.trim().length < 10) {
+      return;
+    }
+
+    creation.mutate(
+      {
+        objet: objet.trim(),
+        message: message.trim(),
+      },
       {
         onSuccess: () => {
           setObjet("");
@@ -41,170 +54,197 @@ export default function PageReclamations() {
   }
 
   return (
-    <main className="mx-auto max-w-[1200px] px-margin py-space-xl">
-      {/* En-tête */}
+    <main className="mx-auto max-w-[1100px] px-margin py-space-xl">
       <div className="flex flex-wrap items-end justify-between gap-space-md">
         <div>
-          <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+          <p className="font-label-sm uppercase tracking-wider text-on-surface-variant">
             Orabank — Réclamations
           </p>
-          <h1 className="mt-space-sm font-headline-md text-headline-md text-navy">
+
+          <h1 className="mt-space-sm font-headline-md text-navy">
             Mes réclamations
           </h1>
-          <p className="mt-space-sm max-w-2xl font-body-md text-body-md text-neutral-core">
+
+          <p className="mt-space-sm text-neutral-core">
             Créez et suivez vos réclamations auprès du service client.
           </p>
         </div>
 
         <button
-          onClick={() => { setAfficherFormulaire((v) => !v); reset(); }}
-          className="inline-flex items-center gap-space-sm rounded-lg bg-primary-container px-space-lg py-2 font-label-md text-label-md text-white hover:bg-primary"
+          type="button"
+          onClick={() => {
+            setAfficherFormulaire((valeur) => !valeur);
+            creation.reset();
+          }}
+          className="inline-flex items-center gap-space-sm rounded-lg bg-primary-container px-space-lg py-2 font-label-md text-white hover:bg-primary"
         >
-          <Plus size={16} />
+          <Plus size={17} />
           Nouvelle réclamation
         </button>
       </div>
 
-      {/* Formulaire de création */}
       {afficherFormulaire && (
         <Carte className="mt-space-xl">
-          <h2 className="font-headline-sm text-headline-sm font-semibold text-navy">
+          <h2 className="font-headline-sm font-semibold text-navy">
             Nouvelle réclamation
           </h2>
-          <form onSubmit={soumettre} className="mt-space-lg space-y-space-lg" noValidate>
+
+          <form onSubmit={soumettre} className="mt-space-lg space-y-space-lg">
             <div>
-              <label htmlFor="objet" className="block font-label-md text-label-md font-semibold text-on-surface">
+              <label
+                htmlFor="objet"
+                className="block font-label-md font-semibold text-on-surface"
+              >
                 Objet
               </label>
+
               <input
                 id="objet"
                 type="text"
                 maxLength={120}
-                placeholder="ex. Frais bancaires contestés"
+                placeholder="Ex. Frais bancaires contestés"
                 value={objet}
                 onChange={(e) => setObjet(e.target.value)}
-                required
-                className="mt-space-sm w-full rounded-lg border border-divider bg-surface-container-lowest px-space-md py-2 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-            <div>
-              <label htmlFor="message" className="block font-label-md text-label-md font-semibold text-on-surface">
-                Description
-              </label>
-              <textarea
-                id="message"
-                rows={4}
-                maxLength={1000}
-                placeholder="Décrivez votre problème en détail…"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                required
-                className="mt-space-sm w-full rounded-lg border border-divider bg-surface-container-lowest px-space-md py-2 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                className="mt-space-sm w-full rounded-lg border border-divider bg-surface-container-lowest px-space-md py-2 focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
-            {erreurCreation && (
-              <p className="font-body-sm text-body-sm text-[#c0392b]">
-                {messageErreurApi(erreurCreation)}
+            <div>
+              <label
+                htmlFor="message"
+                className="block font-label-md font-semibold text-on-surface"
+              >
+                Description
+              </label>
+
+              <textarea
+                id="message"
+                rows={5}
+                minLength={10}
+                maxLength={1000}
+                placeholder="Décrivez votre problème en détail."
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="mt-space-sm w-full rounded-lg border border-divider bg-surface-container-lowest px-space-md py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+
+              <p className="mt-space-xs text-sm text-neutral-core">
+                Minimum 10 caractères.
+              </p>
+            </div>
+
+            {creation.error && (
+              <p className="text-sm text-[#c0392b]">
+                {messageErreurApi(creation.error)}
               </p>
             )}
 
-            <div className="flex gap-space-md">
-              <button
-                type="submit"
-                disabled={isPending || !objet.trim() || !message.trim()}
-                className="rounded-lg bg-primary-container px-space-lg py-2 font-label-md text-label-md text-white hover:bg-primary disabled:opacity-50"
-              >
-                {isPending ? "Envoi…" : "Envoyer"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setAfficherFormulaire(false)}
-                className="rounded-lg border border-divider px-space-lg py-2 font-label-md text-label-md text-on-surface hover:bg-surface-container"
-              >
-                Annuler
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={
+                creation.isPending ||
+                !objet.trim() ||
+                message.trim().length < 10
+              }
+              className="rounded-lg bg-primary-container px-space-lg py-2 font-label-md text-white hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {creation.isPending
+                ? "Envoi en cours…"
+                : "Envoyer la réclamation"}
+            </button>
           </form>
         </Carte>
       )}
 
-      {/* Confirmation */}
-      {isSuccess && !afficherFormulaire && (
-        <div className="mt-space-lg rounded-lg border border-[#b7e4c7] bg-[#e8f8f0] p-space-md font-body-sm text-body-sm text-[#238b5c]">
-          ✓ Réclamation envoyée — elle apparaît dans la liste ci-dessous.
-        </div>
-      )}
-
-      {/* Erreur chargement */}
       {isError && (
-        <div className="mt-space-lg">
+        <div className="mt-space-xl">
           <BanniereErreur erreur={error} reessayer={refetch} />
         </div>
       )}
 
-      {/* Liste skeletons */}
-      <div className="mt-space-xl">
-        {isLoading && (
-          <div className="space-y-space-sm">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="rounded-xl border border-divider bg-surface-container-lowest p-space-lg">
-                <div className="flex items-center justify-between gap-space-md">
-                  <SqueletteLigne className="h-5 w-48" />
-                  <SqueletteLigne className="h-5 w-20 rounded-full" />
-                </div>
-                <SqueletteLigne className="mt-space-sm h-4 w-32" />
-              </div>
-            ))}
-          </div>
-        )}
+      {isLoading && (
+        <p className="mt-space-xl text-neutral-core">
+          Chargement des réclamations…
+        </p>
+      )}
 
-        {/* Aucune réclamation */}
-        {!isLoading && !isError && reclamations && reclamations.length === 0 && (
-          <Carte className="flex min-h-56 flex-col items-center justify-center text-center">
-            <FileWarning className="text-[#9c6b06]" size={32} />
-            <p className="mt-space-md font-label-md text-label-md font-semibold text-navy">
-              Aucune réclamation
-            </p>
-            <p className="mt-space-xs max-w-sm font-body-sm text-body-sm text-neutral-core">
-              Utilisez le bouton « Nouvelle réclamation » pour soumettre votre demande.
-            </p>
-          </Carte>
-        )}
+      {!isLoading && !isError && reclamations?.length === 0 && (
+        <Carte className="mt-space-xl flex min-h-56 flex-col items-center justify-center text-center">
+          <FileWarning size={32} className="text-primary" />
 
-        {/* Liste */}
-        {!isLoading && !isError && reclamations && reclamations.length > 0 && (
-          <ul className="space-y-space-sm">
-            {reclamations.map((rec) => (
-              <li key={rec.id}>
-                <Link
-                  href={`/reclamations/${rec.id}`}
-                  className="group flex items-center justify-between gap-space-md rounded-xl border border-divider bg-surface-container-lowest p-space-lg transition-shadow hover:shadow-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-label-md text-label-md font-semibold text-on-surface">
-                      {rec.objet}
-                    </p>
-                    <p className="mt-space-xs font-body-sm text-body-sm text-neutral-core">
-                      {formaterDate(rec.dateCreation)}
+          <p className="mt-space-md font-semibold text-navy">
+            Aucune réclamation
+          </p>
+
+          <p className="mt-space-xs text-neutral-core">
+            Vous n’avez encore envoyé aucune réclamation.
+          </p>
+        </Carte>
+      )}
+
+      {!isLoading && !isError && reclamations && reclamations.length > 0 && (
+        <div className="mt-space-xl space-y-space-md">
+          {reclamations.map((reclamation) => {
+            const derniereReponse =
+              reclamation.reponses[reclamation.reponses.length - 1];
+
+            return (
+              <Link
+                key={reclamation.id}
+                href={`/reclamations/${reclamation.id}`}
+                className="block"
+              >
+                <Carte className="transition hover:shadow-md">
+                  <div className="flex flex-wrap items-start justify-between gap-space-md">
+                    <div>
+                      <p className="font-label-md font-semibold text-navy">
+                        {reclamation.objet}
+                      </p>
+
+                      <p className="mt-space-xs text-sm text-neutral-core">
+                        Créée le {formaterDate(reclamation.dateCreation)}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          couleursStatut[reclamation.statut] ??
+                          "bg-surface-container text-on-surface-variant"
+                        }`}
+                      >
+                        {reclamation.statut.replace(/_/g, " ").toLowerCase()}
+                      </span>
+
+                      <ChevronRight size={20} className="text-primary" />
+                    </div>
+                  </div>
+
+                  <p className="mt-space-md line-clamp-2 text-sm text-on-surface">
+                    {reclamation.message}
+                  </p>
+
+                  <div className="mt-space-lg rounded-lg bg-surface-container p-space-md">
+                    <div className="flex items-center gap-2">
+                      <MessageCircle size={17} className="text-primary" />
+
+                      <p className="text-sm font-semibold text-navy">
+                        Réponse du support
+                      </p>
+                    </div>
+
+                    <p className="mt-space-sm text-sm text-neutral-core">
+                      {derniereReponse
+                        ? derniereReponse.contenu
+                        : "En attente de réponse"}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-space-md">
-                    <span
-                      className={`rounded-full px-2 py-1 font-label-sm text-label-sm ${
-                        couleursStatut[rec.statut] ?? "bg-surface-container text-on-surface-variant"
-                      }`}
-                    >
-                      {rec.statut.replace(/_/g, " ").toLowerCase()}
-                    </span>
-                    <ChevronRight size={16} className="text-neutral-core group-hover:text-primary" />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                </Carte>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </main>
   );
 }

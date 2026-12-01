@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Send, CheckCircle, AlertCircle } from "lucide-react";
 import { Carte } from "@/components/interface/Carte";
@@ -11,6 +11,8 @@ import { messageErreurApi } from "@/lib/client-api";
 import type { VirementEffectue } from "@/services/api";
 
 type Etape = "formulaire" | "succes";
+
+const CLE_COMPTE_SELECTIONNE = "compte-selectionne-id";
 
 const CHAMP =
   "mt-space-sm w-full rounded-lg border border-divider bg-surface-container-lowest px-space-md py-2 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary";
@@ -27,9 +29,56 @@ export default function PageNouveauVirement() {
   const [montant, setMontant] = useState("");
   const [motif, setMotif] = useState("");
 
+  useEffect(() => {
+    const comptesActifs = (comptes ?? []).filter(
+      (compte) => compte.statutCompte === "ACTIF"
+    );
+
+    if (comptesActifs.length === 0) {
+      return;
+    }
+
+    const compteDejaValide = comptesActifs.some(
+      (compte) => String(compte.id) === compteId
+    );
+
+    if (compteDejaValide) {
+      return;
+    }
+
+    const idSauvegarde = window.localStorage.getItem(CLE_COMPTE_SELECTIONNE);
+
+    const compteSauvegarde = comptesActifs.find(
+      (compte) => String(compte.id) === idSauvegarde
+    );
+
+    const compteParDefaut = compteSauvegarde ?? comptesActifs[0];
+
+    setCompteId(String(compteParDefaut.id));
+    window.localStorage.setItem(
+      CLE_COMPTE_SELECTIONNE,
+      String(compteParDefaut.id)
+    );
+  }, [comptes, compteId]);
+
+  function changerCompte(compteIdSelectionne: string) {
+    setCompteId(compteIdSelectionne);
+
+    if (compteIdSelectionne) {
+      window.localStorage.setItem(
+        CLE_COMPTE_SELECTIONNE,
+        compteIdSelectionne
+      );
+    }
+  }
+
   function soumettre(e: React.FormEvent) {
     e.preventDefault();
-    if (!compteId || !numeroBeneficiaire || !montant) return;
+
+    if (!compteId || !numeroBeneficiaire || !montant) {
+      return;
+    }
+
     virement.mutate(
       {
         compteSourceId: Number(compteId),
@@ -60,9 +109,11 @@ export default function PageNouveauVirement() {
       <main className="mx-auto max-w-[600px] px-margin py-space-xl">
         <Carte className="flex flex-col items-center py-space-xl text-center">
           <CheckCircle className="text-[#238b5c]" size={48} />
+
           <h1 className="mt-space-lg font-headline-md text-headline-md text-navy">
             Virement envoyé
           </h1>
+
           <p className="mt-space-sm font-body-md text-body-md text-neutral-core">
             {recu
               ? `${new Intl.NumberFormat("fr-FR", {
@@ -71,22 +122,26 @@ export default function PageNouveauVirement() {
                 }).format(recu.montant)} envoyés à ${recu.beneficiaire}.`
               : "Votre virement est en cours de traitement."}
           </p>
+
           {recu && (
             <p className="mt-space-sm font-body-sm text-body-sm text-neutral-core">
               Référence {recu.reference} · statut {recu.statut}
             </p>
           )}
+
           <button
+            type="button"
             onClick={reinitialiser}
             className="mt-space-lg rounded-lg bg-primary-container px-space-lg py-2 font-label-md text-label-md text-white hover:bg-primary"
           >
             Nouveau virement
           </button>
+
           <Link
-            href="/comptes"
+            href="/tableau-de-bord"
             className="mt-space-sm font-label-md text-label-md text-primary hover:underline"
           >
-            Voir mes comptes
+            Retour au tableau de bord
           </Link>
         </Carte>
       </main>
@@ -98,11 +153,16 @@ export default function PageNouveauVirement() {
   return (
     <main className="mx-auto max-w-[700px] px-margin py-space-xl">
       <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-        Virement
+        Opérations — Virement
       </p>
+
       <h1 className="mt-space-sm font-headline-md text-headline-md text-navy">
         Effectuer un virement
       </h1>
+
+      <p className="mt-space-sm font-body-md text-body-md text-neutral-core">
+        Le compte choisi sur votre tableau de bord est utilisé par défaut.
+      </p>
 
       {isError && (
         <div className="mt-space-lg">
@@ -112,8 +172,6 @@ export default function PageNouveauVirement() {
 
       <Carte className="mt-space-xl">
         <form onSubmit={soumettre} className="space-y-space-lg" noValidate>
-
-          {/* Compte débiteur */}
           <div>
             <label
               htmlFor="compte"
@@ -128,33 +186,36 @@ export default function PageNouveauVirement() {
               <select
                 id="compte"
                 value={compteId}
-                onChange={(e) => setCompteId(e.target.value)}
+                onChange={(e) => changerCompte(e.target.value)}
                 required
                 className={CHAMP}
               >
                 <option value="">— Choisir un compte —</option>
+
                 {(comptes ?? [])
-                  .filter((c) => c.statutCompte === "ACTIF")
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.typeCompte} — {new Intl.NumberFormat("fr-FR", {
+                  .filter((compte) => compte.statutCompte === "ACTIF")
+                  .map((compte) => (
+                    <option key={compte.id} value={compte.id}>
+                      {compte.typeCompte} —{" "}
+                      {new Intl.NumberFormat("fr-FR", {
                         style: "currency",
-                        currency: c.devise ?? "MAD",
-                      }).format(c.solde)} (RIB: {c.rib?.slice(-6)})
+                        currency: compte.devise ?? "MAD",
+                      }).format(compte.solde)}{" "}
+                      (RIB : {compte.rib?.slice(-6)})
                     </option>
                   ))}
               </select>
             )}
           </div>
 
-          {/* Compte bénéficiaire */}
           <div>
             <label
               htmlFor="beneficiaire"
               className="block font-label-md text-label-md font-semibold text-on-surface"
             >
-              RIB ou numéro de compte du bénéficiaire
+              RIB ou numéro de compte du destinataire
             </label>
+
             <input
               id="beneficiaire"
               type="text"
@@ -170,14 +231,14 @@ export default function PageNouveauVirement() {
               required
               className={`${CHAMP} tracking-widest`}
             />
+
             <p className="mt-space-sm font-body-sm text-body-sm text-neutral-core">
               {numeroBeneficiaire.length === 0
-                ? "Le compte doit exister chez Orabank."
+                ? "Saisissez le RIB, le numéro de compte ou l’IBAN du destinataire."
                 : `${numeroBeneficiaire.length} caractères saisis.`}
             </p>
           </div>
 
-          {/* Montant */}
           <div>
             <label
               htmlFor="montant"
@@ -185,6 +246,7 @@ export default function PageNouveauVirement() {
             >
               Montant (MAD)
             </label>
+
             <input
               id="montant"
               type="number"
@@ -198,29 +260,33 @@ export default function PageNouveauVirement() {
             />
           </div>
 
-          {/* Motif */}
           <div>
             <label
               htmlFor="motif"
               className="block font-label-md text-label-md font-semibold text-on-surface"
             >
-              Motif <span className="font-body-sm text-neutral-core">(optionnel)</span>
+              Motif{" "}
+              <span className="font-body-sm text-neutral-core">(optionnel)</span>
             </label>
+
             <input
               id="motif"
               type="text"
               maxLength={120}
-              placeholder="ex. Loyer octobre"
+              placeholder="Ex. Loyer octobre"
               value={motif}
               onChange={(e) => setMotif(e.target.value)}
               className={CHAMP}
             />
           </div>
 
-          {/* Erreur soumission */}
           {virement.error && (
             <div className="flex items-start gap-space-sm rounded-lg border border-[#f5c6c6] bg-[#fff5f5] p-space-md">
-              <AlertCircle className="mt-0.5 shrink-0 text-[#c0392b]" size={18} />
+              <AlertCircle
+                className="mt-0.5 shrink-0 text-[#c0392b]"
+                size={18}
+              />
+
               <p className="font-body-sm text-body-sm text-[#c0392b]">
                 {messageErreurApi(virement.error)}
               </p>

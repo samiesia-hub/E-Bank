@@ -14,9 +14,21 @@ import {
   creerBeneficiaire,
   supprimerBeneficiaire,
   effectuerVirement,
+  creerTicket,
   type CreerReclamationPayload,
   type CreerBeneficiairePayload,
   type EffectuerVirementPayload,
+  creerDemandeCredit,
+  obtenirMesDemandesCredit,
+  type CreerDemandeCreditPayload,
+  obtenirReclamationsSupport,
+  obtenirReclamationSupport,
+  repondreReclamationSupport,
+  changerStatutReclamationSupport,
+  type RepondreReclamationPayload,
+  type ChangerStatutReclamationPayload,
+  televerserPhotoProfil,
+  type ProfilClient,
 } from "@/services/api";
 
 /** Tableau de bord complet (comptes + virements + réclamations). */
@@ -64,6 +76,17 @@ export function useProfilClient() {
   return useQuery({
     queryKey: ["client", "profil"],
     queryFn: obtenirMonProfil,
+  });
+}
+export function useTeleverserPhotoProfil() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (photo: File) => televerserPhotoProfil(photo),
+
+    onSuccess: (profil: ProfilClient) => {
+      queryClient.setQueryData(["client", "profil"], profil);
+    },
   });
 }
 
@@ -138,4 +161,101 @@ export function useSupprimerBeneficiaire() {
     },
   });
 }
+export function useCreerDemandeCredit() {
+  const queryClient = useQueryClient();
 
+  return useMutation({
+    mutationFn: (payload: CreerDemandeCreditPayload) =>
+      creerDemandeCredit(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["client", "demandes-credit"],
+      });
+    },
+  });
+}
+
+export function useDemandesCredit() {
+  return useQuery({
+    queryKey: ["client", "demandes-credit"],
+    queryFn: obtenirMesDemandesCredit,
+  });
+}
+export function useReclamationsSupport() {
+  return useQuery({
+    queryKey: ["support", "reclamations"],
+    queryFn: obtenirReclamationsSupport,
+  });
+}
+
+export function useReclamationSupport(id: number) {
+  return useQuery({
+    queryKey: ["support", "reclamations", id],
+    queryFn: () => obtenirReclamationSupport(id),
+    enabled: id > 0,
+  });
+}
+
+export function useRepondreReclamationSupport() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: RepondreReclamationPayload;
+    }) => repondreReclamationSupport(id, payload),
+
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["support", "reclamations"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["support", "reclamations", variables.id],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["client", "reclamations"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["client", "reclamations", variables.id],
+      });
+    },
+  });
+}
+
+export function useChangerStatutReclamationSupport() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: ChangerStatutReclamationPayload;
+    }) => changerStatutReclamationSupport(id, payload),
+
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["support", "reclamations"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["support", "reclamations", variables.id],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["client", "reclamations"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["client", "reclamations", variables.id],
+      });
+    },
+  });
+}
