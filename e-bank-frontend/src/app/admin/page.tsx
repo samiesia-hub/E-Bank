@@ -2,7 +2,7 @@ import { FiltrePeriode } from "@/components/admin/FiltrePeriode";
 import { lirePeriode } from "@/features/admin/periodes";
 import { formaterDateLongue } from "@/lib/formatage";
 import { GrilleKpi } from "@/components/admin/GrilleKpi";
-import { Carte } from "@/components/interface/Carte";
+
 import { ActivitesRecentes } from "@/features/admin/ActivitesRecentes";
 
 /**

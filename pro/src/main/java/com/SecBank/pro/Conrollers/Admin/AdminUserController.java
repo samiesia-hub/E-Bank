@@ -39,14 +39,22 @@ public class AdminUserController {
                     + "role, actif, dateCreation ; `direction` asc|desc) et filtres optionnels `role` et `actif`.")
     @GetMapping
     public Page<AdminUserDTO> lister(
-            @RequestParam(required = false) Role role,
             @RequestParam(required = false) Boolean actif,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(name = "sort", defaultValue = "id") String tri,
             @RequestParam(defaultValue = "asc") String direction,
             Authentication authentication) {
-        return userService.lister(role, actif, page, size, tri, direction, authentication.getName());
+
+        return userService.lister(
+                Role.CLIENT,
+                actif,
+                page,
+                size,
+                tri,
+                direction,
+                authentication.getName()
+        );
     }
 
     @Operation(summary = "Détails d'un utilisateur")
