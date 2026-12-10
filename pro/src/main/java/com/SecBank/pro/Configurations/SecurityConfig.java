@@ -106,7 +106,8 @@ public class SecurityConfig {
                         // est protégée et le filtre JWT ignore les dispatches d'erreur.
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/actuator/health","/actuator/prometheus").permitAll()
-                        
+                        .requestMatchers("/api/gestion-clients/**")
+                        .hasAnyRole("ADMIN", "AGENT_SUPPORT")
         
                         // Routes d'administration : le token doit porter le role ADMIN.
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
