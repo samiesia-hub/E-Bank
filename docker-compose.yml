@@ -25,6 +25,9 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod,monitoring
+      # application.properties utilise SERVER_PORT (defaut 8081) ; le port publie
+      # ci-dessous (8081:8080) suppose que l'API ecoute sur 8080 dans le conteneur.
+      SERVER_PORT: 8080
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ebank}
       DB_USER: ${POSTGRES_USER:-ebank}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-ebank}
@@ -35,7 +38,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/v3/api-docs"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v3/api-docs"]
       interval: 10s
       timeout: 5s
       retries: 12

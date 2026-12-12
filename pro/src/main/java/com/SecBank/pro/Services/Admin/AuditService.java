@@ -1,13 +1,26 @@
 package com.SecBank.pro.Services.Admin;
 
+import com.SecBank.pro.Dtos.Admin.AuditEntryDTO;
 import com.SecBank.pro.Models.Admin.JournalAudit;
 import com.SecBank.pro.Models.Utilisateur;
+import org.springframework.data.domain.Page;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface AuditService {
 
     List<JournalAudit> consulterJournauxAudit();
+
+    /**
+     * Page du journal, de la plus recente a la plus ancienne.
+     * Filtres optionnels : action exacte, auteur (partie de l'email), dates.
+     */
+    Page<AuditEntryDTO> lister(String action, String auteur, LocalDate du, LocalDate au,
+                               int page, int taille);
+
+    /** Actions connues, triees : alimente le filtre de la page. */
+    List<String> actions();
 
     /**
      * Enregistre une action sensible (operation de guichet, etc.).

@@ -1,6 +1,7 @@
 package com.SecBank.pro.Conrollers.Admin;
 
 import com.SecBank.pro.Dtos.Admin.AdminUserDTO;
+import com.SecBank.pro.Dtos.Admin.EmployeSupportCreationRequest;
 import com.SecBank.pro.Models.Enums.Role;
 import com.SecBank.pro.Models.UpdateRoleRequest;
 import com.SecBank.pro.Models.UpdateStatusRequest;
@@ -9,10 +10,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,9 +40,11 @@ public class AdminUserController {
 
     @Operation(summary = "Lister les utilisateurs",
             description = "Pagination (`page`, `size`), tri (`sort` parmi id, email, nom, "
-                    + "role, actif, dateCreation ; `direction` asc|desc) et filtres optionnels `role` et `actif`.")
+                    + "role, actif, dateCreation ; `direction` asc|desc) et filtres optionnels `role` "
+                    + "(ADMIN, CLIENT, SUPPORT) et `actif`. Sans `role`, seuls les clients sont listés.")
     @GetMapping
     public Page<AdminUserDTO> lister(
+            @RequestParam(required = false) Role role,
             @RequestParam(required = false) Boolean actif,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -47,7 +53,7 @@ public class AdminUserController {
             Authentication authentication) {
 
         return userService.lister(
-                Role.CLIENT,
+                role == null ? Role.CLIENT : role,
                 actif,
                 page,
                 size,
@@ -55,6 +61,18 @@ public class AdminUserController {
                 direction,
                 authentication.getName()
         );
+    }
+
+    @Operation(summary = "Créer un employé du support",
+            description = "Crée un compte actif avec le rôle SUPPORT. L'email doit être libre.")
+    @PostMapping("/employes-support")
+    public ResponseEntity<AdminUserDTO> creerEmployeSupport(
+            @Valid @RequestBody EmployeSupportCreationRequest requete,
+            Authentication authentication) {
+
+        AdminUserDTO cree = userService.creerEmployeSupport(requete, authentication.getName());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(cree);
     }
 
     @Operation(summary = "Détails d'un utilisateur")
