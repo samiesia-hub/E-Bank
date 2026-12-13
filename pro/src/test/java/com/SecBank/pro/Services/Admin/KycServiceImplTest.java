@@ -7,6 +7,7 @@ import com.SecBank.pro.Models.Cliens.DossierKYC;
 import com.SecBank.pro.Models.Enums.StatutKYC;
 import com.SecBank.pro.Models.Utilisateur;
 import com.SecBank.pro.Repositories.Client.DossierKYCRepository;
+import com.SecBank.pro.Repositories.Client.DocumentKYCRepository;
 import com.SecBank.pro.Repositories.UserRepo;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,9 @@ class KycServiceImplTest {
     private DossierKYCRepository dossierKYCRepository;
 
     @Mock
+    private DocumentKYCRepository documentKYCRepository;
+
+    @Mock
     private UserRepo userRepo;
 
     @Mock
@@ -50,7 +54,7 @@ class KycServiceImplTest {
         DossierKYC dossier = dossier(StatutKYC.EN_ATTENTE);
         Utilisateur agent = agent();
 
-        when(dossierKYCRepository.findById(4L)).thenReturn(Optional.of(dossier));
+        when(dossierKYCRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(dossier));
         when(userRepo.findByEmail("agent@example.com")).thenReturn(Optional.of(agent));
         when(dossierKYCRepository.save(any(DossierKYC.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -78,7 +82,7 @@ class KycServiceImplTest {
         DossierKYC dossier = dossier(StatutKYC.EN_ATTENTE);
         Utilisateur agent = agent();
 
-        when(dossierKYCRepository.findById(4L)).thenReturn(Optional.of(dossier));
+        when(dossierKYCRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(dossier));
         when(userRepo.findByEmail("agent@example.com")).thenReturn(Optional.of(agent));
         when(dossierKYCRepository.save(any(DossierKYC.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -91,7 +95,7 @@ class KycServiceImplTest {
     @Test
     @DisplayName("Given un dossier deja traite, When une nouvelle decision arrive, Then 400")
     void dossierDejaTraiteEstRefuse() {
-        when(dossierKYCRepository.findById(4L)).thenReturn(Optional.of(dossier(StatutKYC.VALIDE)));
+        when(dossierKYCRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(dossier(StatutKYC.VALIDE)));
 
         assertThrows(DonneeInvalideException.class,
                 () -> kycService.validerDossierKYC(4L, "agent@example.com", null));
@@ -100,7 +104,7 @@ class KycServiceImplTest {
     @Test
     @DisplayName("Given un dossier inconnu, When une decision arrive, Then 404")
     void dossierInconnuRenvoie404() {
-        when(dossierKYCRepository.findById(99L)).thenReturn(Optional.empty());
+        when(dossierKYCRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> kycService.validerDossierKYC(99L, "agent@example.com", null));
@@ -114,6 +118,13 @@ class KycServiceImplTest {
 
         assertEquals(1, kycService.listerDossiersEnAttente().size());
         verify(dossierKYCRepository).findByStatutKYCOrderByDateSoumissionAsc(StatutKYC.EN_ATTENTE);
+    }
+
+    @Test
+    void documentsDUnDossierInconnuRenvoient404() {
+        when(dossierKYCRepository.existsById(99L)).thenReturn(false);
+        assertThrows(ResourceNotFoundException.class, () -> kycService.listerDocuments(99L));
+        verifyNoInteractions(documentKYCRepository);
     }
 
     private static DossierKYC dossier(StatutKYC statut) {

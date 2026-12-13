@@ -47,6 +47,7 @@ class ClientProfileControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("jean@example.com"))
                 .andExpect(jsonPath("$.nom").value("Jean"))
+                .andExpect(jsonPath("$.clientKycStatus").value("UNVERIFIED"))
                 .andExpect(jsonPath("$.password").doesNotExist());
     }
 

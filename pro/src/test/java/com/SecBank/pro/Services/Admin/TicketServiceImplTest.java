@@ -6,12 +6,14 @@ import com.SecBank.pro.Models.Admin.AgentSupport;
 import com.SecBank.pro.Models.Admin.TicketSupport;
 import com.SecBank.pro.Models.Cliens.Client;
 import com.SecBank.pro.Models.Cliens.Reclamation;
+import com.SecBank.pro.Models.Cliens.ResponseReclamation;
 import com.SecBank.pro.Models.Enums.Priorite;
 import com.SecBank.pro.Models.Enums.StatusTicket;
 import com.SecBank.pro.Repositories.Admin.SupporRepo;
 import com.SecBank.pro.Repositories.Admin.TicketSupportRepo;
 import com.SecBank.pro.Repositories.Client.ClientRepo;
 import com.SecBank.pro.Repositories.Client.ReclamationRepo;
+import com.SecBank.pro.Repositories.Client.ResposeReclamationRepo;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,6 +49,12 @@ class TicketServiceImplTest {
 
     @Mock
     private SupporRepo supporRepo;
+
+    @Mock
+    private ResposeReclamationRepo responseRepo;
+
+    @Mock
+    private AuditService auditService;
 
     @InjectMocks
     private TicketServiceImpl ticketService;
@@ -96,7 +104,7 @@ class TicketServiceImplTest {
         agent.setId_Utilisateur(7L);
         agent.setEmail("agent@example.com");
 
-        when(ticketSupportRepo.findById(5L)).thenReturn(Optional.of(ticket));
+        when(ticketSupportRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(ticket));
         when(supporRepo.findById(7L)).thenReturn(Optional.of(agent));
         when(ticketSupportRepo.save(any(TicketSupport.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -107,11 +115,37 @@ class TicketServiceImplTest {
     }
 
     @Test
+    void prendreEnChargeAssigneLAgentConnecte() {
+        TicketSupport ticket = ticket(StatusTicket.OUVERT);
+        AgentSupport agent = new AgentSupport();
+        agent.setEmail("agent@example.com");
+        when(ticketSupportRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(ticket));
+        when(supporRepo.findByEmail("agent@example.com")).thenReturn(Optional.of(agent));
+        when(ticketSupportRepo.save(any(TicketSupport.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TicketSupport resultat = ticketService.prendreEnCharge(5L, "agent@example.com");
+
+        assertEquals(agent, resultat.getAgentsupp());
+        assertEquals(StatusTicket.EN_TRAITEMENT, resultat.getStatus());
+    }
+
+    @Test
+    void prendreEnChargeRefuseUnTicketDejaAssigne() {
+        TicketSupport ticket = ticket(StatusTicket.OUVERT);
+        ticket.setAgentsupp(new AgentSupport());
+        when(ticketSupportRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(ticket));
+        when(supporRepo.findByEmail("agent@example.com")).thenReturn(Optional.of(new AgentSupport()));
+
+        assertThrows(DonneeInvalideException.class, () -> ticketService.prendreEnCharge(5L, "agent@example.com"));
+        verify(ticketSupportRepo, never()).save(any());
+    }
+
+    @Test
     @DisplayName("Given un ticket, When il est ferme, Then la date de fermeture est renseignee")
     void fermerTicketRenseigneLaDateDeFermeture() {
         TicketSupport ticket = ticket(StatusTicket.EN_TRAITEMENT);
 
-        when(ticketSupportRepo.findById(5L)).thenReturn(Optional.of(ticket));
+        when(ticketSupportRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(ticket));
         when(ticketSupportRepo.save(any(TicketSupport.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         TicketSupport resultat = ticketService.mettreAJourStatutTicket(5L, StatusTicket.FERME);
@@ -151,6 +185,34 @@ class TicketServiceImplTest {
 
         assertEquals(2, tickets.size());
         verify(ticketSupportRepo).findAllByOrderByDateOuvertureDesc();
+    }
+
+    @Test
+    void ajouterReponseEnregistreLeMessageEtJournaliseLAgent() {
+        TicketSupport ticket = ticket(StatusTicket.EN_TRAITEMENT);
+        ticket.setReclamation(new Reclamation());
+        AgentSupport agent = new AgentSupport();
+        agent.setEmail("agent@example.com");
+        when(ticketSupportRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(ticket));
+        when(supporRepo.findByEmail("agent@example.com")).thenReturn(Optional.of(agent));
+        when(responseRepo.save(any(ResponseReclamation.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ResponseReclamation reponse = ticketService.ajouterReponse(5L, "agent@example.com", "  Nous traitons votre demande.  ", "127.0.0.1");
+
+        assertEquals("Nous traitons votre demande.", reponse.getContenu());
+        assertEquals(ticket.getReclamation(), reponse.getReclamation());
+        assertNotNull(reponse.getDatResponse());
+        verify(auditService).journaliser("REPONSE_TICKET", agent, "Reponse ajoutee au ticket 5", "127.0.0.1");
+    }
+
+    @Test
+    void ajouterReponseRefuseUnTicketFerme() {
+        when(ticketSupportRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(ticket(StatusTicket.FERME)));
+
+        assertThrows(DonneeInvalideException.class,
+                () -> ticketService.ajouterReponse(5L, "agent@example.com", "Une reponse", "127.0.0.1"));
+
+        verify(responseRepo, never()).save(any());
     }
 
     private static Client client() {

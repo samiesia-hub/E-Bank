@@ -25,6 +25,9 @@ public class TicketSupport {
     private Priorite priorite;
     private Date dateOuverture ;
     private Date dateFermetur;
+    private Date dateSuivi;
+    @Column(length = 80)
+    private String categorie;
     @ManyToOne
     @JoinColumn(name = "agent_id")
     private AgentSupport agentsupp;

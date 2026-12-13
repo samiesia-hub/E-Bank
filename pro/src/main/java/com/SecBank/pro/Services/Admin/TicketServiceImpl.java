@@ -6,6 +6,7 @@ import com.SecBank.pro.Models.Admin.AgentSupport;
 import com.SecBank.pro.Models.Admin.TicketSupport;
 import com.SecBank.pro.Models.Cliens.Client;
 import com.SecBank.pro.Models.Cliens.Reclamation;
+import com.SecBank.pro.Models.Cliens.ResponseReclamation;
 import com.SecBank.pro.Models.Enums.Priorite;
 import com.SecBank.pro.Models.Enums.StatusReclamation;
 import com.SecBank.pro.Models.Enums.StatusTicket;
@@ -13,6 +14,7 @@ import com.SecBank.pro.Repositories.Admin.SupporRepo;
 import com.SecBank.pro.Repositories.Admin.TicketSupportRepo;
 import com.SecBank.pro.Repositories.Client.ClientRepo;
 import com.SecBank.pro.Repositories.Client.ReclamationRepo;
+import com.SecBank.pro.Repositories.Client.ResposeReclamationRepo;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,8 @@ public class TicketServiceImpl implements TicketService {
     private final ReclamationRepo reclamationRepo;
     private final ClientRepo clientRepo;
     private final SupporRepo supporRepo;
+    private final ResposeReclamationRepo responseRepo;
+    private final AuditService auditService;
 
     @Override
     @Transactional
@@ -76,6 +80,11 @@ public class TicketServiceImpl implements TicketService {
     }
 
     @Override
+    public List<TicketSupport> consulterTicketsDeLAgent(String email) {
+        return ticketSupportRepo.findByAgentsuppEmailIgnoreCaseOrderByDateOuvertureDesc(email);
+    }
+
+    @Override
     @Transactional
     public TicketSupport assignerTicket(Long ticketId, Long agentId) {
         TicketSupport ticket = trouverTicket(ticketId);
@@ -87,6 +96,21 @@ public class TicketServiceImpl implements TicketService {
             ticket.setStatus(StatusTicket.EN_TRAITEMENT);
         }
 
+        return ticketSupportRepo.save(ticket);
+    }
+
+    @Override
+    @Transactional
+    public TicketSupport prendreEnCharge(Long ticketId, String emailAgent) {
+        TicketSupport ticket = ticketSupportRepo.findByIdForUpdate(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ticket introuvable avec id :" + ticketId));
+        AgentSupport agent = supporRepo.findByEmail(emailAgent)
+                .orElseThrow(() -> new ResourceNotFoundException("Agent support introuvable : " + emailAgent));
+        if (ticket.getStatus() != StatusTicket.OUVERT || ticket.getAgentsupp() != null) {
+            throw new DonneeInvalideException("Ce ticket ne peut plus etre pris en charge");
+        }
+        ticket.setAgentsupp(agent);
+        ticket.setStatus(StatusTicket.EN_TRAITEMENT);
         return ticketSupportRepo.save(ticket);
     }
 
@@ -106,8 +130,33 @@ public class TicketServiceImpl implements TicketService {
         return ticketSupportRepo.save(ticket);
     }
 
+    @Override
+    @Transactional
+    public ResponseReclamation ajouterReponse(Long ticketId, String emailAgent, String contenu, String adresseIp) {
+        if (contenu == null || contenu.isBlank()) {
+            throw new DonneeInvalideException("La reponse ne peut pas etre vide");
+        }
+        TicketSupport ticket = trouverTicket(ticketId);
+        if (ticket.getStatus() == StatusTicket.FERME) {
+            throw new DonneeInvalideException("Un ticket cloture ne peut plus recevoir de reponse");
+        }
+        if (ticket.getReclamation() == null) {
+            throw new ResourceNotFoundException("Reclamation associee au ticket introuvable");
+        }
+        AgentSupport agent = supporRepo.findByEmail(emailAgent)
+                .orElseThrow(() -> new ResourceNotFoundException("Agent support introuvable : " + emailAgent));
+
+        ResponseReclamation reponse = new ResponseReclamation();
+        reponse.setContenu(contenu.trim());
+        reponse.setDatResponse(new Date());
+        reponse.setReclamation(ticket.getReclamation());
+        ResponseReclamation enregistree = responseRepo.save(reponse);
+        auditService.journaliser("REPONSE_TICKET", agent, "Reponse ajoutee au ticket " + ticketId, adresseIp);
+        return enregistree;
+    }
+
     private TicketSupport trouverTicket(Long ticketId) {
-        return ticketSupportRepo.findById(ticketId)
+        return ticketSupportRepo.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket introuvable avec id :" + ticketId));
     }
 }

@@ -4,9 +4,11 @@ import com.SecBank.pro.Exceptions.DonneeInvalideException;
 import com.SecBank.pro.Exceptions.ResourceNotFoundException;
 import com.SecBank.pro.Models.Admin.Administrateur;
 import com.SecBank.pro.Models.Cliens.DossierKYC;
+import com.SecBank.pro.Models.Cliens.DocumentKYC;
 import com.SecBank.pro.Models.Enums.StatutKYC;
 import com.SecBank.pro.Models.Utilisateur;
 import com.SecBank.pro.Repositories.Client.DossierKYCRepository;
+import com.SecBank.pro.Repositories.Client.DocumentKYCRepository;
 import com.SecBank.pro.Repositories.UserRepo;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,12 +27,22 @@ import java.util.List;
 public class KycServiceImpl implements KycService {
 
     private final DossierKYCRepository dossierKYCRepository;
+    private final DocumentKYCRepository documentKYCRepository;
     private final UserRepo userRepo;
     private final AuditService auditService;
 
     @Override
     public List<DossierKYC> listerDossiersEnAttente() {
         return dossierKYCRepository.findByStatutKYCOrderByDateSoumissionAsc(StatutKYC.EN_ATTENTE);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DocumentKYC> listerDocuments(Long dossierId) {
+        if (!dossierKYCRepository.existsById(dossierId)) {
+            throw new ResourceNotFoundException("Dossier KYC introuvable avec id :" + dossierId);
+        }
+        return documentKYCRepository.findByDossierId(dossierId);
     }
 
     @Override
@@ -50,7 +62,7 @@ public class KycServiceImpl implements KycService {
 
     private DossierKYC decider(Long dossierId, StatutKYC statut, String motif,
                                String emailAgent, String adresseIp) {
-        DossierKYC dossier = dossierKYCRepository.findById(dossierId)
+        DossierKYC dossier = dossierKYCRepository.findByIdForUpdate(dossierId)
                 .orElseThrow(() -> new ResourceNotFoundException("Dossier KYC introuvable avec id :" + dossierId));
 
         if (dossier.getStatutKYC() != StatutKYC.EN_ATTENTE) {

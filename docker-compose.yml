@@ -25,6 +25,9 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod,monitoring
+      # L'application ecoute 8081 par defaut (developpement local) ; dans le
+      # conteneur on force 8080 pour rester aligne sur EXPOSE et le port publie.
+      SERVER_PORT: 8080
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ebank}
       DB_USER: ${POSTGRES_USER:-ebank}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-ebank}

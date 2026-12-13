@@ -17,6 +17,8 @@ const SECRET = new TextEncoder().encode(
 const rules: Array<{ prefix: string; roles: string[] }> = [
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/tickets", roles: ["AGENT_SUPPORT", "ADMIN"] },
+  { prefix: "/modeles-reponse", roles: ["AGENT_SUPPORT", "ADMIN"] },
+  { prefix: "/kyc", roles: ["AGENT_SUPPORT", "ADMIN"] },
   { prefix: "/tableau-de-bord", roles: ["CLIENT"] },
   { prefix: "/comptes", roles: ["CLIENT"] },
   { prefix: "/virements", roles: ["CLIENT"] },
@@ -63,6 +65,8 @@ export const config = {
     "/reclamations/:path*",
     "/profil/:path*",
     "/tickets/:path*",
+    "/modeles-reponse/:path*",
+    "/kyc/:path*",
     "/admin/:path*",
   ],
 };
