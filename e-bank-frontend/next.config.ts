@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  turbopack: { root: __dirname },
   // Masque l'indicateur de développement Next.js (le rond "N" en bas à gauche).
   devIndicators: false,
 
