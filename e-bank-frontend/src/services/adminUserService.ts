@@ -56,6 +56,21 @@ export function changerStatutUtilisateur(
   });
 }
 
+/** Données du formulaire de création d'un employé du support. */
+export interface NouvelEmployeSupport {
+  nom: string;
+  email: string;
+  motDePasse: string;
+}
+
+/** Crée un compte actif avec le rôle SUPPORT (ADMIN). */
+export function creerEmployeSupport(employe: NouvelEmployeSupport): Promise<UtilisateurAdmin> {
+  return appelApi<UtilisateurAdmin>("/admin/users/employes-support", {
+    method: "POST",
+    body: JSON.stringify(employe),
+  });
+}
+
 /** Change le rôle d'un utilisateur (un admin ne peut pas changer le sien). */
 export function changerRoleUtilisateur(id: number, role: RoleUtilisateur): Promise<UtilisateurAdmin> {
   return appelApi<UtilisateurAdmin>(`/admin/users/${id}/role`, {

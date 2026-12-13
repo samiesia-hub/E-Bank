@@ -11,8 +11,7 @@ import { jwtVerify } from "jose";
  */
 
 const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET ?? "dev-only-secret-change-me"
-);
+  process.env.JWT_SECRET ?? "ebank-local-dev-secret-change-me-32");
 
 const rules: Array<{ prefix: string; roles: string[] }> = [
   { prefix: "/admin", roles: ["ADMIN"] },

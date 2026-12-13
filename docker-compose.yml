@@ -25,15 +25,14 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod,monitoring
-      # L'application ecoute 8081 par defaut (developpement local) ; dans le
-      # conteneur on force 8080 pour rester aligne sur EXPOSE et le port publie.
+      # Le backend ?coute sur 8080 dans le conteneur.
       SERVER_PORT: 8080
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ebank}
       DB_USER: ${POSTGRES_USER:-ebank}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-ebank}
       JWT_SECRET: ${JWT_SECRET:-ebank-local-dev-secret-change-me-32}
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      - "${BACKEND_PORT:-8081}:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -51,14 +50,14 @@ services:
       context: ./e-bank-frontend
       dockerfile: ../docker/frontend/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8081/api}
     restart: unless-stopped
     environment:
       JWT_SECRET: ${JWT_SECRET:-ebank-local-dev-secret-change-me-32}
       HOSTNAME: 0.0.0.0
       PORT: 3000
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "${FRONTEND_PORT:-3001}:3000"
     depends_on:
       backend:
         condition: service_healthy
@@ -89,7 +88,7 @@ services:
     image: grafana/grafana:latest
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "3002:3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin

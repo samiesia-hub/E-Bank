@@ -58,22 +58,36 @@ public class SecurityConfig {
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+
         CorsConfiguration configuration = new CorsConfiguration();
+
         configuration.setAllowedOrigins(List.of(
-                "http://localhost:3000", "http://localhost:3001",
-                "http://127.0.0.1:3000", "http://127.0.0.1:3001"));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+                "http://localhost:3000",
+                "http://localhost:3001",
+                "http://127.0.0.1:3000",
+                "http://127.0.0.1:3001"
+        ));
+
+        configuration.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "PATCH",
+                "DELETE", "OPTIONS"
+        ));
+
         configuration.setAllowedHeaders(List.of("*"));
-        // Sans cela le navigateur ne lit pas le nom du fichier des exports CSV.
-        configuration.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION));
+
+        configuration.setExposedHeaders(List.of(
+                HttpHeaders.CONTENT_DISPOSITION
+        ));
+
         configuration.setAllowCredentials(true);
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
-    }
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
 
-    @Bean
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
+    }    @Bean
     public SecurityFilterChain chaineDeSecurite(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -92,7 +106,8 @@ public class SecurityConfig {
                         // est protégée et le filtre JWT ignore les dispatches d'erreur.
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/actuator/health","/actuator/prometheus").permitAll()
-                        
+                        .requestMatchers("/api/gestion-clients/**")
+                        .hasAnyRole("ADMIN", "AGENT_SUPPORT")
         
                         // Routes d'administration : le token doit porter le role ADMIN.
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

@@ -5,6 +5,7 @@ import com.SecBank.pro.Dtos.RefreshTokenRequest;
 import com.SecBank.pro.Dtos.ResetPasswordDTO;
 import com.SecBank.pro.Dtos.TokenResponse;
 import com.SecBank.pro.Models.Utilisateur;
+import com.SecBank.pro.Services.Admin.AuditService;
 import com.SecBank.pro.Services.AuthService;
 import com.SecBank.pro.Services.RefreshTokenService;
 import com.SecBank.pro.Services.ReinitialisationMotDePasseService;
@@ -20,11 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
@@ -37,6 +34,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/auth")
+
 @Tag(name = "Authentification", description = "Inscription, connexion et deconnexion. Routes publiques.")
 public class AuthController {
 
@@ -47,15 +45,18 @@ public class AuthController {
     private final JwtService jwtService;
     private final ReinitialisationMotDePasseService reinitialisationService;
     private final RefreshTokenService refreshTokenService;
+    private final AuditService auditService;
 
     public AuthController(AuthService authService,
                           JwtService jwtService,
                           ReinitialisationMotDePasseService reinitialisationService,
-                          RefreshTokenService refreshTokenService) {
+                          RefreshTokenService refreshTokenService,
+                          AuditService auditService) {
         this.authService = authService;
         this.jwtService = jwtService;
         this.reinitialisationService = reinitialisationService;
         this.refreshTokenService = refreshTokenService;
+        this.auditService = auditService;
     }
 
     @Operation(summary = "Inscrire un nouveau client",
@@ -89,11 +90,14 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> connexion(@RequestBody ConnexionRequete requete) {
         if (!authService.seConnecter(requete.email(), requete.motDePasse())) {
+            journaliserConnexionEchouee(requete.email());
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("erreur", "Email ou mot de passe incorrect"));
         }
 
         Utilisateur utilisateur = authService.trouverParEmail(requete.email()).orElseThrow();
+        auditService.journaliser("CONNEXION", utilisateur,
+                "role=" + authService.rolePourToken(utilisateur));
         return reponseAvecSession(utilisateur);
     }
 
@@ -103,7 +107,10 @@ public class AuthController {
     @SecurityRequirements
     @PostMapping("/logout")
     public ResponseEntity<Map<String, String>> deconnexion(
-            @CookieValue(name = COOKIE_REFRESH, required = false) String refreshDuCookie) {
+            @CookieValue(name = COOKIE_REFRESH, required = false) String refreshDuCookie,
+            @CookieValue(name = COOKIE_SESSION, required = false) String sessionDuCookie) {
+        // Trace avant de fermer la session : apres, le jeton n'est plus lisible.
+        auditService.journaliser("DECONNEXION", utilisateurDuCookie(sessionDuCookie), null);
         authService.seDeconnecter();
         if (refreshDuCookie != null && !refreshDuCookie.isBlank()) {
             try {
@@ -188,6 +195,37 @@ public class AuthController {
         } catch (ResponseStatusException e) {
             String motif = e.getReason() == null ? "Refresh Token invalide" : e.getReason();
             return ResponseEntity.status(e.getStatusCode()).body(Map.of("erreur", motif));
+        }
+    }
+
+    /** Trace une connexion refusee : l'email est note, jamais le mot de passe. */
+    private void journaliserConnexionEchouee(String email) {
+        auditService.journaliser("CONNEXION_ECHOUEE", trouverOuNull(email),
+                "email=" + (email == null || email.isBlank() ? "inconnu" : email));
+    }
+
+    /** Utilisateur du cookie de session, ou null si le jeton est absent ou invalide. */
+    private Utilisateur utilisateurDuCookie(String session) {
+        if (session == null || session.isBlank()) {
+            return null;
+        }
+        try {
+            return jwtService.estValide(session)
+                    ? trouverOuNull(jwtService.extraireEmail(session))
+                    : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private Utilisateur trouverOuNull(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        try {
+            return authService.trouverParEmail(email).orElse(null);
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

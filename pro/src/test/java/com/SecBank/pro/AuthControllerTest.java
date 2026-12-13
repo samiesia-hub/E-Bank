@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import com.SecBank.pro.Exceptions.DonneeInvalideException;
+import com.SecBank.pro.Services.Admin.AuditService;
 import com.SecBank.pro.Services.ReinitialisationMotDePasseService;
 import com.SecBank.pro.Services.RefreshTokenService;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,6 +45,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private RefreshTokenService refreshTokenService;
+
+    @MockitoBean
+    private AuditService auditService;
 
     @BeforeEach
     void preparerLesRefreshTokens() {

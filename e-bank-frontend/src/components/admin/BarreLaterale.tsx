@@ -6,9 +6,6 @@ import { clsx } from "clsx";
 import {
     ArrowLeftRight,
     BadgeCheck,
-    Building2,
-    CreditCard,
-    FileText,
     KeyRound,
     Landmark,
     LayoutDashboard,
@@ -16,7 +13,6 @@ import {
     Menu,
     ScrollText,
     Settings,
-    ShieldAlert,
     UserCog,
     Users,
     type LucideIcon,
@@ -35,14 +31,10 @@ const liens: LienMenu[] = [
     { href: "/admin/kyc", label: "Vérification KYC", icone: BadgeCheck },
     { href: "/admin/comptes-bancaires", label: "Comptes", icone: Landmark },
     { href: "/admin/transactions", label: "Transactions", icone: ArrowLeftRight },
-    { href: "/admin/demandes-credit", label: "Demandes de crédit", icone: FileText }, // (*)
-    { href: "/admin/cartes", label: "Cartes", icone: CreditCard }, // (*)
-    { href: "/admin/alertes-fraude", label: "Alertes fraude", icone: ShieldAlert }, // (*)
-    { href: "/admin/agences", label: "Agences", icone: Building2 }, // (*)
     { href: "/admin/employes-support", label: "Employés", icone: UserCog },
     { href: "/admin/roles-permissions", label: "Rôles et permissions", icone: KeyRound },
     { href: "/admin/audit", label: "Journal d'audit", icone: ScrollText },
-    { href: "/admin/parametres", label: "Paramètres", icone: Settings }, // (*)
+    { href: "/admin/parametres", label: "Paramètres", icone: Settings },
 ];
 
 // Un lien est "actif" si l'URL courante est ce lien ou l'une de ses sous-pages.

@@ -19,11 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Operations de guichet : depot et retrait d'especes par un administrateur.
- * L'agent auteur est l'utilisateur du token (email), jamais un id transmis par l'appelant.
- * Routes reservees au role ADMIN par SecurityConfig (/api/admin/**).
- */
 @RestController
 @Tag(name = "Operations de guichet", description = "Depot et retrait d'especes par un administrateur.")
 public class OperationController {

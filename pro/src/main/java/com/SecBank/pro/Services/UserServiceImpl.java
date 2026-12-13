@@ -1,6 +1,9 @@
 package com.SecBank.pro.Services;
 
 import com.SecBank.pro.Dtos.Admin.AdminUserDTO;
+import com.SecBank.pro.Dtos.Admin.EmployeSupportCreationRequest;
+import com.SecBank.pro.Dtos.ChangePasswordRequestDTO;
+import com.SecBank.pro.Models.Admin.AgentSupport;
 import com.SecBank.pro.Models.Enums.Role;
 import com.SecBank.pro.Models.Utilisateur;
 import com.SecBank.pro.Repositories.UserRepo;
@@ -12,10 +15,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +37,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepo userRepository;
     private final RefreshTokenService refreshTokenService;
     private final AuditService auditService;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
@@ -71,6 +77,35 @@ public class UserServiceImpl implements UserService {
                 "role=" + role + ", actif=" + actif + ", page=" + pageable.getPageNumber()
                         + ", taille=" + pageable.getPageSize());
         return resultat;
+    }
+
+    @Override
+    @Transactional
+    public AdminUserDTO creerEmployeSupport(EmployeSupportCreationRequest requete, String adminEmail) {
+        String email = requete.email().trim().toLowerCase();
+
+        if (userRepository.findByEmail(email).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cet email est déjà utilisé");
+        }
+        verifierMotDePasse(requete.motDePasse());
+
+        AgentSupport agent = new AgentSupport();
+        agent.setNom(requete.nom().trim());
+        agent.setEmail(email);
+        agent.setUsername(email);
+        agent.setPassword(passwordEncoder.encode(requete.motDePasse()));
+        agent.setRole(Role.SUPPORT);
+        agent.setActif(true);
+        // L'entite Utilisateur stocke le telephone en int : pas de valeur connue ici.
+        agent.setTelephone(0);
+
+        Utilisateur sauvegarde = userRepository.save(agent);
+
+        journaliser(adminEmail, "EMPLOYE_SUPPORT_CREE",
+                "utilisateur#" + sauvegarde.getId_Utilisateur() + ", email=" + email);
+
+        return AdminUserDTO.depuis(sauvegarde);
     }
 
     @Override
@@ -134,12 +169,68 @@ public class UserServiceImpl implements UserService {
         return AdminUserDTO.depuis(utilisateur);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public AdminUserDTO monProfil(String adminEmail) {
+        return AdminUserDTO.depuis(chargerParEmail(adminEmail));
+    }
+
+    @Override
+    @Transactional
+    public void changerMonMotDePasse(String adminEmail, ChangePasswordRequestDTO requete) {
+        Utilisateur utilisateur = chargerParEmail(adminEmail);
+
+        if (requete == null || estVide(requete.motDePasseActuel())
+                || estVide(requete.nouveauMotDePasse())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le mot de passe actuel et le nouveau mot de passe sont obligatoires");
+        }
+        // Comparaison d'empreintes BCrypt : les deux textes ne sont jamais egaux.
+        if (!passwordEncoder.matches(requete.motDePasseActuel(), utilisateur.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mot de passe actuel incorrect");
+        }
+        verifierMotDePasse(requete.nouveauMotDePasse());
+
+        utilisateur.setPassword(passwordEncoder.encode(requete.nouveauMotDePasse()));
+        userRepository.save(utilisateur);
+
+        journaliser(adminEmail, "MOT_DE_PASSE_MODIFIE", "compte administrateur");
+    }
+
     // ------------------------------------------------------------------
+
+    private Utilisateur chargerParEmail(String email) {
+        if (email == null || email.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Aucun compte connecte");
+        }
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+    }
+
+    private static boolean estVide(String valeur) {
+        return valeur == null || valeur.isBlank();
+    }
 
     private Utilisateur trouver(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+    }
+
+    /** Même règle que la création de client : 12 caractères, majuscule, minuscule, chiffre. */
+    private static void verifierMotDePasse(String motDePasse) {
+        boolean valide = motDePasse.length() >= 12
+                && motDePasse.getBytes(StandardCharsets.UTF_8).length <= 72
+                && motDePasse.chars().anyMatch(Character::isUpperCase)
+                && motDePasse.chars().anyMatch(Character::isLowerCase)
+                && motDePasse.chars().anyMatch(Character::isDigit);
+
+        if (!valide) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le mot de passe doit contenir au moins 12 caractères, "
+                            + "une majuscule, une minuscule et un chiffre");
+        }
     }
 
     private static boolean estMemeCompte(Utilisateur utilisateur, String adminEmail) {
