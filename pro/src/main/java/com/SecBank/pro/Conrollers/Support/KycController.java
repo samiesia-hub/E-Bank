@@ -55,6 +55,16 @@ public class KycController {
         return ResponseEntity.ok(versReponses(kycService.listerDossiersEnAttente()));
     }
 
+    public record DocumentKycResponse(Long id, String typeDocument, String url) {}
+
+    @Operation(summary = "Documents d'un dossier KYC", security = @SecurityRequirement(name = "bearerAuth"))
+    @GetMapping("/api/support/kyc/{id}/documents")
+    public List<DocumentKycResponse> documents(@PathVariable Long id) {
+        return kycService.listerDocuments(id).stream()
+                .map(document -> new DocumentKycResponse(document.getId(), document.getTypeDocument(), document.getUrl()))
+                .toList();
+    }
+
     @Operation(summary = "Valider un dossier KYC",
             description = "Passe le dossier a VALIDE et journalise la decision avec l'agent et l'horodatage.",
             security = @SecurityRequirement(name = "bearerAuth"))

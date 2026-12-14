@@ -2,6 +2,7 @@ package com.SecBank.pro.Conrollers.Support;
 
 import com.SecBank.pro.Dtos.TicketResponse;
 import com.SecBank.pro.Models.Admin.TicketSupport;
+import com.SecBank.pro.Models.Cliens.ResponseReclamation;
 import com.SecBank.pro.Models.Enums.Priorite;
 import com.SecBank.pro.Models.Enums.StatusTicket;
 import com.SecBank.pro.Services.Admin.TicketService;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -55,6 +57,13 @@ public class TicketController {
             @Schema(description = "Identifiant de l'agent support", example = "12") Long agentId) {
     }
 
+    public record ReponseTicketRequest(
+            @Schema(description = "Message de reponse au client", example = "Nous analysons votre demande.") String contenu) {
+    }
+
+    public record ReponseTicketResponse(String contenu, java.util.Date date) {
+    }
+
     @Operation(summary = "Ouvrir un ticket", description = "Cree un ticket OUVERT pour le client connecte (identifie par le jeton).",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
@@ -89,8 +98,13 @@ public class TicketController {
         return ResponseEntity.ok(versReponses(ticketService.consulterTickets()));
     }
 
+    @GetMapping("/api/support/tickets/mine")
+    public ResponseEntity<List<TicketResponse>> ticketsAssignes(Authentication authentication) {
+        return ResponseEntity.ok(versReponses(ticketService.consulterTicketsDeLAgent(authentication.getName())));
+    }
+
     @Operation(summary = "Changer le statut d'un ticket",
-            description = "Statuts possibles : OUVERT, EN_TRAITEMENT, EN_ATTENTE_CLIENT, FERME. "
+            description = "Statuts possibles : OUVERT, EN_TRAITEMENT, EN_ATTENTE_CLIENT, RESOLU, FERME. "
                     + "La fermeture horodate la date de fermeture.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
@@ -119,6 +133,24 @@ public class TicketController {
             @RequestBody AffectationRequest requete) {
         return ResponseEntity.ok(TicketResponse.depuis(
                 ticketService.assignerTicket(id, requete.agentId())));
+    }
+
+    @Operation(summary = "Prendre en charge un ticket", security = @SecurityRequirement(name = "bearerAuth"))
+    @PatchMapping("/api/support/tickets/{id}/take")
+    public ResponseEntity<TicketResponse> prendreEnCharge(@PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(TicketResponse.depuis(ticketService.prendreEnCharge(id, authentication.getName())));
+    }
+
+    @Operation(summary = "Repondre a une reclamation", description = "Ajoute une reponse au fil du ticket et journalise l'action.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @PostMapping("/api/support/tickets/{id}/replies")
+    public ResponseEntity<ReponseTicketResponse> repondre(
+            @PathVariable Long id, @RequestBody ReponseTicketRequest requete,
+            Authentication authentication, HttpServletRequest httpRequete) {
+        ResponseReclamation reponse = ticketService.ajouterReponse(
+                id, authentication.getName(), requete.contenu(), httpRequete.getRemoteAddr());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ReponseTicketResponse(reponse.getContenu(), reponse.getDatResponse()));
     }
 
     private List<TicketResponse> versReponses(List<TicketSupport> tickets) {

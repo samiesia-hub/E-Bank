@@ -5,7 +5,7 @@
  */
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api";
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081/api";
 
 /** Base URL for calls that must not use the shared 401 redirect (login, register). */
 export const BASE_API = BASE_URL;

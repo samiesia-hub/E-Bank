@@ -1,6 +1,6 @@
 "use client";
 
-// Utilisateurs (admin) — liste, filtres, activation/suspension et rôle via /api/admin/users
+// Utilisateurs (admin) — liste des clients, filtres, activation/suspension via /api/admin/users
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/interface/Badge";
@@ -9,14 +9,12 @@ import { ChampSaisie } from "@/components/interface/ChampSaisie";
 import { TableauDonnees, type DataTableColumn } from "@/components/interface/TableauDonnees";
 import { formaterDate } from "@/lib/formatage";
 import {
-  changerRoleUtilisateur,
   changerStatutUtilisateur,
   listerUtilisateurs,
   messageErreur,
 } from "@/services/adminUserService";
-import type { RoleUtilisateur, UtilisateurAdmin } from "@/services/adminUserService";
+import type { UtilisateurAdmin } from "@/services/adminUserService";
 
-const ROLES: RoleUtilisateur[] = ["ADMIN", "CLIENT", "SUPPORT"];
 const TAILLE_PAGE = 20;
 
 type FiltreActif = "tous" | "actifs" | "suspendus";
@@ -29,7 +27,6 @@ const CLES_ACTIF: Record<FiltreActif, boolean | undefined> = {
 
 export default function PageUtilisateurs() {
   const queryClient = useQueryClient();
-  const [role, setRole] = useState<RoleUtilisateur | "">("");
   const [filtreActif, setFiltreActif] = useState<FiltreActif>("tous");
   const [recherche, setRecherche] = useState("");
   const [page, setPage] = useState(0);
@@ -37,10 +34,10 @@ export default function PageUtilisateurs() {
   const [succes, setSucces] = useState<string | null>(null);
 
   const utilisateurs = useQuery({
-    queryKey: ["admin", "utilisateurs", role, filtreActif, page],
+    queryKey: ["admin", "utilisateurs", filtreActif, page],
     queryFn: () =>
       listerUtilisateurs({
-        role: role === "" ? undefined : role,
+        role: "CLIENT",
         actif: CLES_ACTIF[filtreActif],
         page,
         size: TAILLE_PAGE,
@@ -69,20 +66,7 @@ export default function PageUtilisateurs() {
     },
   });
 
-  const changementRole = useMutation({
-    mutationFn: (variables: { utilisateur: UtilisateurAdmin; role: RoleUtilisateur }) =>
-      changerRoleUtilisateur(variables.utilisateur.id, variables.role),
-    onSuccess: (utilisateur) => {
-      setErreurAction(null);
-      setSucces(`Rôle de ${utilisateur.email} : ${utilisateur.role}.`);
-      invalider();
-    },
-    onError: (erreur) => {
-      setSucces(null);
-      setErreurAction(messageErreur(erreur));
-    },
-  });
-
+  // Recherche côté client : porte uniquement sur la page courante
   const lignes = (utilisateurs.data?.content ?? []).filter((u) => {
     if (recherche.trim() === "") return true;
     const cible = `${u.email} ${u.nom ?? ""}`.toLowerCase();
@@ -94,26 +78,8 @@ export default function PageUtilisateurs() {
     { key: "nom", entete: "Nom", rendu: (u) => u.nom ?? "—" },
     {
       key: "role",
-      entete: "Rôle",
-      rendu: (u) => (
-        <select
-          aria-label={`Rôle de ${u.email}`}
-          value={u.role}
-          onChange={(evenement) =>
-            changementRole.mutate({
-              utilisateur: u,
-              role: evenement.target.value as RoleUtilisateur,
-            })
-          }
-          className="h-9 rounded-lg border border-divider bg-surface-container-lowest px-2 font-body-sm text-body-sm text-navy"
-        >
-          {ROLES.map((valeur) => (
-            <option key={valeur} value={valeur}>
-              {valeur}
-            </option>
-          ))}
-        </select>
-      ),
+      entete: "Type",
+      rendu: () => <Badge tone="info">Client</Badge>,
     },
     {
       key: "actif",
@@ -133,7 +99,7 @@ export default function PageUtilisateurs() {
       rendu: (u) => (
         <Bouton
           variant={u.actif ? "danger" : "outline"}
-          disabled={statut.isPending}
+          disabled={statut.isPending && statut.variables?.utilisateur.id === u.id}
           onClick={() => statut.mutate({ utilisateur: u, actif: !u.actif })}
         >
           {u.actif ? "Suspendre" : "Réactiver"}
@@ -152,7 +118,8 @@ export default function PageUtilisateurs() {
       </p>
       <h1 className="mt-space-sm font-headline-md text-headline-md text-navy">Utilisateurs</h1>
       <p className="mt-space-sm max-w-2xl font-body-md text-body-md text-neutral-core">
-        {total} compte{total > 1 ? "s" : ""} — activez, suspendez ou changez le rôle d&apos;un utilisateur.
+        {total} compte{total > 1 ? "s" : ""} client{total > 1 ? "s" : ""} — activez ou suspendez
+        un utilisateur.
       </p>
 
       <section className="mt-space-lg flex flex-wrap items-end gap-space-md">
@@ -163,24 +130,6 @@ export default function PageUtilisateurs() {
           value={recherche}
           onChange={(evenement) => setRecherche(evenement.target.value)}
         />
-        <label className="flex flex-col gap-space-xs">
-          <span className="font-label-md text-label-md text-on-surface">Rôle</span>
-          <select
-            value={role}
-            onChange={(evenement) => {
-              setPage(0);
-              setRole(evenement.target.value as RoleUtilisateur | "");
-            }}
-            className="h-10 rounded-lg border border-divider bg-surface-container-lowest px-3 font-body-md text-body-md text-navy"
-          >
-            <option value="">Tous</option>
-            {ROLES.map((valeur) => (
-              <option key={valeur} value={valeur}>
-                {valeur}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="flex flex-col gap-space-xs">
           <span className="font-label-md text-label-md text-on-surface">Statut</span>
           <select

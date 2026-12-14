@@ -1,6 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 
+const liens = [
+  { href: "/tickets?vue=tous", label: "Tous les tickets" },
+  { href: "/tickets?vue=mes", label: "Mes tickets" },
+  { href: "/tickets?vue=sans", label: "Non assignés" },
+  { href: "/tickets?vue=retard", label: "Suivis en retard" },
+  { href: "/kyc", label: "Dossiers KYC" },
+  { href: "/modeles-reponse", label: "Modèles de réponse" },
+];
+
 // Support portal — AGENT_SUPPORT + ADMIN (see src/proxy.ts)
 export default function MiseEnPageSupport({
   children,
@@ -23,8 +32,8 @@ export default function MiseEnPageSupport({
             Support
           </span>
         </div>
-        <nav className="flex flex-col gap-1 p-space-md">
-          <Link href="/tickets" className="rounded-lg px-space-md py-2 font-body-md text-body-md hover:bg-surface-tint">Tickets</Link>
+        <nav aria-label="Navigation support bureau" className="flex flex-col gap-1 p-space-md">
+          {liens.map((lien) => <Link key={lien.href} href={lien.href} className="rounded-lg px-space-md py-2 font-body-md text-body-md hover:bg-surface-tint">{lien.label}</Link>)}
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -38,7 +47,11 @@ export default function MiseEnPageSupport({
             className="h-8 w-auto md:hidden"
           />
           <span className="font-label-md text-label-md text-neutral-core">Espace agent support</span>
+
         </header>
+        <nav className="flex gap-4 overflow-x-auto whitespace-nowrap border-b border-divider bg-surface-container-lowest px-space-md py-3 text-sm md:hidden" aria-label="Navigation support mobile">
+          {liens.map((lien) => <Link key={lien.href} href={lien.href} className="shrink-0">{lien.label}</Link>)}
+        </nav>
         <div className="flex-1">{children}</div>
       </div>
     </div>

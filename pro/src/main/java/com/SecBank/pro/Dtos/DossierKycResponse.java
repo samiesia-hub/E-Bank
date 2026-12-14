@@ -15,7 +15,8 @@ public record DossierKycResponse(
         Long clientId,
         String clientEmail,
         String clientNom,
-        String decideurEmail
+        String decideurEmail,
+        String clientKycStatus
 ) {
 
     public static DossierKycResponse depuis(DossierKYC dossier) {
@@ -26,7 +27,8 @@ public record DossierKycResponse(
                 dossier.getClient() == null ? null : dossier.getClient().getId_Utilisateur(),
                 dossier.getClient() == null ? null : dossier.getClient().getEmail(),
                 dossier.getClient() == null ? null : dossier.getClient().getNom(),
-                dossier.getAdmin() == null ? null : dossier.getAdmin().getEmail()
+                dossier.getAdmin() == null ? null : dossier.getAdmin().getEmail(),
+                dossier.getStatutKYC() == null ? null : dossier.getStatutKYC().statutClient()
         );
     }
 }

@@ -20,6 +20,8 @@ public record TicketResponse(
         String priorite,
         Date dateOuverture,
         Date dateFermeture,
+        Date dateSuivi,
+        String categorie,
         String clientEmail,
         String agentEmail,
         List<Reponse> reponses
@@ -39,6 +41,8 @@ public record TicketResponse(
                 ticket.getPriorite() == null ? null : ticket.getPriorite().name(),
                 ticket.getDateOuverture(),
                 ticket.getDateFermetur(),
+                ticket.getDateSuivi(),
+                ticket.getCategorie(),
                 reclamation == null || reclamation.getClient() == null
                         ? null : reclamation.getClient().getEmail(),
                 ticket.getAgentsupp() == null ? null : ticket.getAgentsupp().getEmail(),

@@ -2,6 +2,7 @@ package com.SecBank.pro.Controller.Support;
 
 import com.SecBank.pro.Conrollers.Support.TicketController;
 import com.SecBank.pro.Models.Admin.TicketSupport;
+import com.SecBank.pro.Models.Admin.AgentSupport;
 import com.SecBank.pro.Models.Cliens.Client;
 import com.SecBank.pro.Models.Cliens.Reclamation;
 import com.SecBank.pro.Models.Cliens.ResponseReclamation;
@@ -23,6 +24,7 @@ import java.util.Date;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -79,6 +81,21 @@ class TicketControllerTest {
     }
 
     @Test
+    void mesTicketsSupportUtiliseLIdentiteConnectee() throws Exception {
+        TicketSupport mien = ticket(StatusTicket.EN_TRAITEMENT);
+        AgentSupport agent = new AgentSupport();
+        agent.setEmail("agent@example.com");
+        mien.setAgentsupp(agent);
+        TicketSupport autre = ticket(StatusTicket.OUVERT);
+        autre.setId(6L);
+        when(ticketService.consulterTicketsDeLAgent("agent@example.com")).thenReturn(List.of(mien));
+        mockMvc.perform(get("/api/support/tickets/mine").principal(principal("agent@example.com", "ROLE_AGENT_SUPPORT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(5));
+    }
+
+    @Test
     @DisplayName("Given un agent, When il change le statut, Then le ticket mis a jour est renvoye")
     void changerStatut() throws Exception {
         when(ticketService.mettreAJourStatutTicket(eq(5L), eq(StatusTicket.FERME))).thenReturn(ticket(StatusTicket.FERME));
@@ -89,6 +106,32 @@ class TicketControllerTest {
                         .content("{\"statut\":\"FERME\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statut").value("FERME"));
+    }
+
+    @Test
+    void prendreEnChargeUtiliseLIdentiteConnectee() throws Exception {
+        when(ticketService.prendreEnCharge(5L, "agent@example.com")).thenReturn(ticket(StatusTicket.EN_TRAITEMENT));
+        mockMvc.perform(patch("/api/support/tickets/5/take")
+                        .principal(principal("agent@example.com", "ROLE_AGENT_SUPPORT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("EN_TRAITEMENT"));
+    }
+
+    @Test
+    void repondreAjouteUneReponseAuTicket() throws Exception {
+        ResponseReclamation reponse = new ResponseReclamation();
+        reponse.setContenu("Nous analysons votre dossier.");
+        reponse.setDatResponse(new Date());
+        when(ticketService.ajouterReponse(eq(5L), eq("agent@example.com"), eq("Nous analysons votre dossier."), anyString()))
+                .thenReturn(reponse);
+
+        mockMvc.perform(post("/api/support/tickets/5/replies")
+                        .principal(principal("agent@example.com", "ROLE_AGENT_SUPPORT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contenu\":\"Nous analysons votre dossier.\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.contenu").value("Nous analysons votre dossier."))
+                .andExpect(jsonPath("$.date").exists());
     }
 
     private static TicketSupport ticket(StatusTicket statut) {

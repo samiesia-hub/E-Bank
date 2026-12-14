@@ -69,7 +69,8 @@ class KycControllerTest {
         mockMvc.perform(post("/api/support/kyc/4/validate")
                         .principal(principal("agent@example.com", "ROLE_AGENT_SUPPORT")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.statut").value("VALIDE"));
+                .andExpect(jsonPath("$.statut").value("VALIDE"))
+                .andExpect(jsonPath("$.clientKycStatus").value("VERIFIED"));
     }
 
     @Test

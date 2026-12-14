@@ -11,12 +11,13 @@ import { jwtVerify } from "jose";
  */
 
 const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET ?? "dev-only-secret-change-me"
-);
+  process.env.JWT_SECRET ?? "ebank-local-dev-secret-change-me-32");
 
 const rules: Array<{ prefix: string; roles: string[] }> = [
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/tickets", roles: ["AGENT_SUPPORT", "ADMIN"] },
+  { prefix: "/modeles-reponse", roles: ["AGENT_SUPPORT", "ADMIN"] },
+  { prefix: "/kyc", roles: ["AGENT_SUPPORT", "ADMIN"] },
   { prefix: "/tableau-de-bord", roles: ["CLIENT"] },
   { prefix: "/operations", roles: ["CLIENT"] },
   { prefix: "/virements", roles: ["CLIENT"] },
@@ -63,6 +64,8 @@ export const config = {
     "/reclamations/:path*",
     "/profil/:path*",
     "/tickets/:path*",
+    "/modeles-reponse/:path*",
+    "/kyc/:path*",
     "/admin/:path*",
   ],
 };
