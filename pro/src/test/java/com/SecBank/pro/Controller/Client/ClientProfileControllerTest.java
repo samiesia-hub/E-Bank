@@ -12,7 +12,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
+import com.SecBank.pro.Services.Clients.PhotoProfilService;
 import java.security.Principal;
 import java.util.List;
 
@@ -33,7 +33,8 @@ class ClientProfileControllerTest {
 
     @MockitoBean
     private ClientService clientService;
-
+    @MockitoBean
+    private PhotoProfilService photoProfilService;
     @Test
     void monProfil_neRenvoiePasLeMotDePasse() throws Exception {
         Client client = new Client();

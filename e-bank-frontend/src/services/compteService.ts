@@ -33,7 +33,13 @@ export interface OuvertureComptePayload {
 export function listerComptesAdmin(): Promise<CompteAdmin[]> {
   return appelApi<CompteAdmin[]>("/admin/comptes");
 }
-
+/**
+ * Récupère les détails d'un compte bancaire.
+ * Réservé à l'administration ou au titulaire selon le backend.
+ */
+export function obtenirDetailCompte(id: number): Promise<CompteAdmin> {
+  return appelApi<CompteAdmin>(`/comptes/${id}`);
+}
 /** Ouvre un compte pour un client existant ; RIB généré si non fourni. */
 export function creerCompte(payload: OuvertureComptePayload): Promise<CompteAdmin> {
   return appelApi<CompteAdmin>("/admin/comptes", {
