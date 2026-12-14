@@ -13,7 +13,6 @@ export function AvatarProfilClient() {
 
   useEffect(() => {
     if (!profil?.photoDisponible) {
-      setPhotoUrl(null);
       return;
     }
 
@@ -29,9 +28,7 @@ export function AvatarProfilClient() {
         }
       })
       .catch(() => {
-        if (actif) {
-          setPhotoUrl(null);
-        }
+        // L'avatar par défaut reste affiché si la photo est indisponible.
       });
 
     return () => {
@@ -53,7 +50,7 @@ export function AvatarProfilClient() {
         <span className="block text-xs text-white/65">Particulier</span>
       </span>
 
-      {photoUrl ? (
+      {profil?.photoDisponible && photoUrl ? (
         <img
           src={photoUrl}
           alt="Photo de profil"
