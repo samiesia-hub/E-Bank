@@ -74,7 +74,6 @@ export default function PageProfil() {
 
   useEffect(() => {
     if (!profil?.photoDisponible) {
-      setPhotoServeur(null);
       return;
     }
 
@@ -90,9 +89,7 @@ export default function PageProfil() {
         }
       })
       .catch(() => {
-        if (actif) {
-          setPhotoServeur(null);
-        }
+        // L'avatar par défaut reste affiché si la photo est indisponible.
       });
 
     return () => {
@@ -102,7 +99,7 @@ export default function PageProfil() {
         URL.revokeObjectURL(url);
       }
     };
-  }, [profil?.photoDisponible]);
+  }, [profil]);
 
   useEffect(() => {
     return () => {
@@ -166,7 +163,7 @@ export default function PageProfil() {
     });
   }
 
-  const imageAffichee = apercu ?? photoServeur;
+  const imageAffichee = apercu ?? (profil?.photoDisponible ? photoServeur : null);
 
   return (
     <main className="mx-auto max-w-[800px] px-margin py-space-xl">

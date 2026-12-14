@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Send, CheckCircle, AlertCircle } from "lucide-react";
 import { Carte } from "@/components/interface/Carte";
@@ -24,45 +24,43 @@ export default function PageNouveauVirement() {
   const [etape, setEtape] = useState<Etape>("formulaire");
   const [recu, setRecu] = useState<VirementEffectue | null>(null);
 
-  const [compteId, setCompteId] = useState("");
+  const [compteIdSelectionne, setCompteIdSelectionne] = useState("");
   const [numeroBeneficiaire, setNumeroBeneficiaire] = useState("");
   const [montant, setMontant] = useState("");
   const [motif, setMotif] = useState("");
 
-  useEffect(() => {
-    const comptesActifs = (comptes ?? []).filter(
-      (compte) => compte.statutCompte === "ACTIF"
-    );
+  const comptesActifs = useMemo(
+    () => (comptes ?? []).filter((compte) => compte.statutCompte === "ACTIF"),
+    [comptes]
+  );
 
-    if (comptesActifs.length === 0) {
-      return;
-    }
-
-    const compteDejaValide = comptesActifs.some(
-      (compte) => String(compte.id) === compteId
-    );
-
-    if (compteDejaValide) {
-      return;
+  const compteParDefaut = useMemo(() => {
+    if (typeof window === "undefined") {
+      return comptesActifs[0];
     }
 
     const idSauvegarde = window.localStorage.getItem(CLE_COMPTE_SELECTIONNE);
 
-    const compteSauvegarde = comptesActifs.find(
-      (compte) => String(compte.id) === idSauvegarde
+    return (
+      comptesActifs.find((compte) => String(compte.id) === idSauvegarde) ??
+      comptesActifs[0]
     );
+  }, [comptesActifs]);
 
-    const compteParDefaut = compteSauvegarde ?? comptesActifs[0];
+  const compteId = comptesActifs.some(
+    (compte) => String(compte.id) === compteIdSelectionne
+  )
+    ? compteIdSelectionne
+    : (compteParDefaut ? String(compteParDefaut.id) : "");
 
-    setCompteId(String(compteParDefaut.id));
-    window.localStorage.setItem(
-      CLE_COMPTE_SELECTIONNE,
-      String(compteParDefaut.id)
-    );
-  }, [comptes, compteId]);
+  useEffect(() => {
+    if (compteId) {
+      window.localStorage.setItem(CLE_COMPTE_SELECTIONNE, compteId);
+    }
+  }, [compteId]);
 
   function changerCompte(compteIdSelectionne: string) {
-    setCompteId(compteIdSelectionne);
+    setCompteIdSelectionne(compteIdSelectionne);
 
     if (compteIdSelectionne) {
       window.localStorage.setItem(
@@ -98,7 +96,7 @@ export default function PageNouveauVirement() {
   function reinitialiser() {
     setEtape("formulaire");
     setRecu(null);
-    setCompteId("");
+    setCompteIdSelectionne("");
     setNumeroBeneficiaire("");
     setMontant("");
     setMotif("");

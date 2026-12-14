@@ -25,7 +25,19 @@ export default function PageTableauDeBord() {
 
   const [compteSelectionneId, setCompteSelectionneId] = useState<
     number | null
-  >(null);
+  >(() => {
+    if (typeof window === "undefined") {
+      return null;
+    }
+
+    const idSauvegarde = Number(
+      window.localStorage.getItem(CLE_COMPTE_SELECTIONNE)
+    );
+
+    return Number.isInteger(idSauvegarde) && idSauvegarde > 0
+      ? idSauvegarde
+      : null;
+  });
 
   const comptesActifs = useMemo(
     () =>
@@ -35,36 +47,25 @@ export default function PageTableauDeBord() {
     [data?.comptes]
   );
 
+  const compteSelectionneIdEffectif = comptesActifs.some(
+    (compte) => compte.id === compteSelectionneId
+  )
+    ? compteSelectionneId
+    : (comptesActifs[0]?.id ?? null);
+
   useEffect(() => {
-    if (comptesActifs.length === 0) {
-      setCompteSelectionneId(null);
-      return;
+    if (compteSelectionneIdEffectif !== null) {
+      window.localStorage.setItem(
+        CLE_COMPTE_SELECTIONNE,
+        String(compteSelectionneIdEffectif)
+      );
     }
-
-    const idSauvegarde = Number(
-      window.localStorage.getItem(CLE_COMPTE_SELECTIONNE)
-    );
-
-    const compteSauvegardeExiste = comptesActifs.some(
-      (compte) => compte.id === idSauvegarde
-    );
-
-    const prochainCompteId = compteSauvegardeExiste
-      ? idSauvegarde
-      : comptesActifs[0].id;
-
-    setCompteSelectionneId((ancienId) =>
-      ancienId === prochainCompteId ? ancienId : prochainCompteId
-    );
-
-    window.localStorage.setItem(
-      CLE_COMPTE_SELECTIONNE,
-      String(prochainCompteId)
-    );
-  }, [comptesActifs]);
+  }, [compteSelectionneIdEffectif]);
 
   const compteSelectionne =
-    data?.comptes.find((compte) => compte.id === compteSelectionneId) ?? null;
+    data?.comptes.find(
+      (compte) => compte.id === compteSelectionneIdEffectif
+    ) ?? null;
 
   function selectionnerCompte(compteId: number) {
     setCompteSelectionneId(compteId);
@@ -161,7 +162,8 @@ export default function PageTableauDeBord() {
           {!isLoading && !isError && data && data.comptes.length > 0 && (
             <div className="grid gap-gutter md:grid-cols-2">
               {data.comptes.map((compte) => {
-                const estSelectionne = compte.id === compteSelectionneId;
+                const estSelectionne =
+                  compte.id === compteSelectionneIdEffectif;
                 const estActif = compte.statutCompte === "ACTIF";
 
                 return (
