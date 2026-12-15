@@ -78,6 +78,8 @@ export function useProfilClient() {
     queryFn: obtenirMonProfil,
   });
 }
+
+/** Mutation : téléverser la photo de profil, met à jour le cache du profil. */
 export function useTeleverserPhotoProfil() {
   const queryClient = useQueryClient();
 
@@ -110,11 +112,14 @@ export function useReclamation(id: number) {
 /** Mutation : créer une réclamation, invalide le cache liste. */
 export function useCreerReclamation() {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (payload: CreerReclamationPayload) => creerReclamation(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["client", "reclamations"] });
-      queryClient.invalidateQueries({ queryKey: ["client", "dashboard"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["client", "reclamations"] }),
+        queryClient.invalidateQueries({ queryKey: ["client", "dashboard"] }),
+      ]);
     },
   });
 }
@@ -130,23 +135,28 @@ export function useBeneficiaires() {
 /** Mutation : ajouter un bénéficiaire, invalide le cache liste. */
 export function useCreerBeneficiaire() {
   const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: (payload: CreerBeneficiairePayload) => creerBeneficiaire(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["client", "beneficiaires"] });
-    },
+    mutationFn: (payload: CreerBeneficiairePayload) =>
+      creerBeneficiaire(payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["client", "beneficiaires"] }),
   });
 }
 
 /** Mutation : effectuer un virement, invalide soldes et opérations. */
 export function useEffectuerVirement() {
   const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: (payload: EffectuerVirementPayload) => effectuerVirement(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["client", "comptes"] });
-      queryClient.invalidateQueries({ queryKey: ["client", "dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["client", "transactions"] });
+    mutationFn: (payload: EffectuerVirementPayload) =>
+      effectuerVirement(payload),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["client", "comptes"] }),
+        queryClient.invalidateQueries({ queryKey: ["client", "dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["client", "transactions"] }),
+      ]);
     },
   });
 }
@@ -154,33 +164,37 @@ export function useEffectuerVirement() {
 /** Mutation : supprimer un bénéficiaire, invalide le cache liste. */
 export function useSupprimerBeneficiaire() {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (id: number) => supprimerBeneficiaire(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["client", "beneficiaires"] });
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["client", "beneficiaires"] }),
   });
 }
+
+/** Mutation : créer une demande de crédit, invalide le cache liste. */
 export function useCreerDemandeCredit() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (payload: CreerDemandeCreditPayload) =>
       creerDemandeCredit(payload),
-    onSuccess: () => {
+    onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: ["client", "demandes-credit"],
-      });
-    },
+      }),
   });
 }
 
+/** Liste des demandes de crédit du client connecté. */
 export function useDemandesCredit() {
   return useQuery({
     queryKey: ["client", "demandes-credit"],
     queryFn: obtenirMesDemandesCredit,
   });
 }
+
+/** Liste des réclamations côté support. */
 export function useReclamationsSupport() {
   return useQuery({
     queryKey: ["support", "reclamations"],
@@ -188,6 +202,7 @@ export function useReclamationsSupport() {
   });
 }
 
+/** Détail d'une réclamation côté support. */
 export function useReclamationSupport(id: number) {
   return useQuery({
     queryKey: ["support", "reclamations", id],
@@ -196,6 +211,7 @@ export function useReclamationSupport(id: number) {
   });
 }
 
+/** Mutation : répondre à une réclamation (support). */
 export function useRepondreReclamationSupport() {
   const queryClient = useQueryClient();
 
@@ -208,26 +224,26 @@ export function useRepondreReclamationSupport() {
       payload: RepondreReclamationPayload;
     }) => repondreReclamationSupport(id, payload),
 
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["support", "reclamations"],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ["support", "reclamations", variables.id],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ["client", "reclamations"],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ["client", "reclamations", variables.id],
-      });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["support", "reclamations"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["support", "reclamations", variables.id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["client", "reclamations"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["client", "reclamations", variables.id],
+        }),
+      ]);
     },
   });
 }
 
+/** Mutation : changer le statut d'une réclamation (support). */
 export function useChangerStatutReclamationSupport() {
   const queryClient = useQueryClient();
 
@@ -240,22 +256,21 @@ export function useChangerStatutReclamationSupport() {
       payload: ChangerStatutReclamationPayload;
     }) => changerStatutReclamationSupport(id, payload),
 
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["support", "reclamations"],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ["support", "reclamations", variables.id],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ["client", "reclamations"],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ["client", "reclamations", variables.id],
-      });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["support", "reclamations"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["support", "reclamations", variables.id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["client", "reclamations"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["client", "reclamations", variables.id],
+        }),
+      ]);
     },
   });
 }
