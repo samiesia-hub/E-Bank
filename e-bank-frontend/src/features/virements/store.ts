@@ -16,9 +16,15 @@ interface EtatAssistantVirement {
 }
 
 function nouvelleCle(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const c = globalThis.crypto;
+
+  if (typeof c.randomUUID === "function") {
+    return c.randomUUID();
+  }
+
+  const octets = new Uint8Array(16);
+  c.getRandomValues(octets);
+  return Array.from(octets, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export const utiliserAssistantVirement = create<EtatAssistantVirement>((set) => ({

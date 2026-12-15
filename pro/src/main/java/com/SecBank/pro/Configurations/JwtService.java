@@ -81,20 +81,22 @@ public class JwtService {
      * avec la même variable JWT_SECRET. Le secret doit donc faire 32 caractères
      * minimum, comme indiqué dans le README du frontend.
      */
-    private static SecretKey construireCle(String secret) {
-        if (secret == null || secret.isBlank()) {
-            log.warn("JWT_SECRET absent : une clé aléatoire est utilisée, les tokens "
-                    + "seront invalidés à chaque redémarrage. Définir JWT_SECRET en production.");
-            byte[] aleatoire = new byte[32];
-            new SecureRandom().nextBytes(aleatoire);
-            return Keys.hmacShaKeyFor(aleatoire);
-        }
+  private static final SecureRandom ALEATOIRE = new SecureRandom();
 
-        byte[] octets = secret.getBytes(StandardCharsets.UTF_8);
-        if (octets.length < 32) {
-            throw new IllegalStateException(
-                    "JWT_SECRET doit contenir au moins 32 caractères (256 bits)");
-        }
-        return Keys.hmacShaKeyFor(octets);
+private static SecretKey construireCle(String secret) {
+    if (secret == null || secret.isBlank()) {
+        log.warn("JWT_SECRET absent : une clé aléatoire est utilisée, les tokens "
+                + "seront invalidés à chaque redémarrage. Définir JWT_SECRET en production.");
+        byte[] aleatoire = new byte[32];
+        ALEATOIRE.nextBytes(aleatoire);
+        return Keys.hmacShaKeyFor(aleatoire);
     }
+
+    byte[] octets = secret.getBytes(StandardCharsets.UTF_8);
+    if (octets.length < 32) {
+        throw new IllegalStateException(
+                "JWT_SECRET doit contenir au moins 32 caractères (256 bits)");
+    }
+    return Keys.hmacShaKeyFor(octets);
+}
 }

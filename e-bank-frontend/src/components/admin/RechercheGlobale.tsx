@@ -12,7 +12,6 @@ export function RechercheGlobale() {
             {ouvert && (
                 <input
                     type="search"
-                    autoFocus
                     aria-label="Recherche globale"
                     placeholder="Rechercher un client, un compte, une transaction"
                     onKeyDown={(e) => {
@@ -21,6 +20,7 @@ export function RechercheGlobale() {
                     className="h-10 w-96 rounded-lg border border-white/20 bg-white/10 px-3 text-body-sm text-white placeholder:text-white/60 focus:border-primary-container focus:outline-2 focus:outline-[rgba(55,111,178,0.4)]"
                 />
             )}
+
             <button
                 type="button"
                 aria-label={ouvert ? "Fermer la recherche" : "Ouvrir la recherche"}

@@ -785,10 +785,14 @@ export default function ClientDashboard() {
 
       {/* FENÊTRE MODALE */}
       {modal && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setModal(null)}
-        >
+	    <div
+		className="modal-backdrop"
+		onClick={(event) => {
+		    if (event.target === event.currentTarget) {
+		        setModal(null);
+		    }
+		}}
+	    >
           <div
             className="modal-dialog"
             role="dialog"
