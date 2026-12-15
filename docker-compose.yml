@@ -124,6 +124,8 @@ services:
     image: ${SONARQUBE_IMAGE:-sonarqube:26.11.0.134175-community}
     container_name: ebank-sonarqube
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       sonar-db:
         condition: service_healthy

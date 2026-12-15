@@ -836,7 +836,7 @@ function soumettreCompte(
             </h3>
 
             <p className="mt-3">
-              <strong>Date d'ouverture :</strong>{" "}
+              <strong>Date d&apos;ouverture :</strong>{" "}
               {detailCompte.data.dateCreation
                 ? formaterDate(detailCompte.data.dateCreation)
                 : "—"}
