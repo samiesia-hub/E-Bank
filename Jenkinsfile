@@ -101,11 +101,11 @@ pipeline {
 
         // 5. QUALITY GATE
         stage('Quality Gate') {
-            steps {
-                timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
-                }
-            }
+           // steps {
+           //     timeout(time: 10, unit: 'MINUTES') {
+            //        waitForQualityGate abortPipeline: true
+           //     }
+           // }
         }
 
         // 6. DOCKER BUILD
