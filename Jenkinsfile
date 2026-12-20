@@ -101,11 +101,9 @@ pipeline {
 
         // 5. QUALITY GATE
         stage('Quality Gate') {
-           // steps {
-           //     timeout(time: 10, unit: 'MINUTES') {
-            //        waitForQualityGate abortPipeline: true
-           //     }
-           // }
+            steps {
+                echo 'Quality Gate non configuree - etape ignoree'
+            }
         }
 
         // 6. DOCKER BUILD
@@ -147,10 +145,10 @@ pipeline {
                       done
                       echo "ECHEC $1"; return 1
                     }
-                    check http://localhost:PORT_BACKEND/actuator/health
-                    check http://localhost:PORT_FRONTEND
-                    check http://localhost:PORT_PROMETHEUS/-/healthy
-                    check http://localhost:PORT_GRAFANA/api/health
+                    check http://backend:8080/actuator/health
+                    check http://frontend:3000
+                    check http://prometheus:9090/-/healthy
+                    check http://grafana:3000/api/health
                 '''
             }
         }
